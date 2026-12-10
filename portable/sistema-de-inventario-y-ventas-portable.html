@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Sistema de Inventario y Ventas Portable — La Central</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #edf1ec;
+        --surface: #ffffff;
+        --surface-2: #e2e9e1;
+        --ink: #152219;
+        --muted: #50624f;
+        --line: #c3d2c2;
+        --brand: #166534;
+        --brand-dark: #0c3820;
+        --brand-soft: #dcefe0;
+        --accent: #e4570b;
+        --accent-dark: #b63f04;
+        --danger: #b42318;
+        --danger-soft: #fdecea;
+        --warn: #9a6206;
+        --warn-soft: #fdf0d3;
+        --ok: #157347;
+        --ok-soft: #e2f4e8;
+        /* Paneles de resultados: siempre fondo claro con letra oscura,
+           en modo claro y en modo oscuro, para que nunca se pierda el texto. */
+        --result-bg: #fffaf0;
+        --result-ink: #241a04;
+        --result-line: #e3cf9e;
+        --result-soft: #fdf1d7;
+        --shadow: 0 1px 2px rgba(16, 40, 22, .08), 0 6px 18px rgba(16, 40, 22, .06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0f0b;
+          --surface: #131c15;
+          --surface-2: #1b291e;
+          --ink: #e9f2ea;
+          --muted: #a5bba7;
+          --line: #2c4030;
+          --brand: #2f9e5f;
+          --brand-dark: #0c3820;
+          --brand-soft: #173526;
+          --accent: #f0701f;
+          --accent-dark: #f0701f;
+          --danger: #ff8a7a;
+          --danger-soft: #3d1a15;
+          --warn: #f2c14e;
+          --warn-soft: #38300f;
+          --ok: #5fd68b;
+          --ok-soft: #14301d;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans", system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      h1, h2, h3 { font-family: "Archivo", "IBM Plex Sans", sans-serif; line-height: 1.15; margin: 0; }
+      .mono { font-family: "IBM Plex Mono", monospace; }
+      button { font: inherit; cursor: pointer; }
+      input, select, textarea { font: inherit; color: var(--ink); }
+      a { color: var(--brand); }
+
+      /* ---------- Encabezado ---------- */
+      .topband {
+        background: var(--brand-dark);
+        color: #f2f7f2;
+        border-bottom: 5px solid var(--accent);
+      }
+      .topband-inner {
+        max-width: 1180px; margin: 0 auto; padding: 26px 20px 24px;
+        display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; justify-content: space-between;
+      }
+      .topband .place { font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: #bcd8c2; font-weight: 600; }
+      .topband h1 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); font-weight: 800; margin-top: 4px; }
+      .topband p { margin: 8px 0 0; color: #d7e8da; max-width: 34rem; }
+      .portable-box {
+        background: rgba(255,255,255,.08);
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 14px; padding: 14px 16px; max-width: 340px;
+      }
+      .portable-box strong { display: block; font-family: "Archivo", sans-serif; font-size: 1rem; }
+      .portable-box p { font-size: .88rem; margin: 6px 0 12px; color: #d7e8da; }
+
+      /* ---------- Botones ---------- */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border-radius: 10px; border: 1px solid transparent;
+        padding: 10px 18px; font-weight: 600; text-decoration: none;
+        background: var(--surface-2); color: var(--ink); min-height: 2.75rem;
+      }
+      .btn:active { transform: translateY(1px); }
+      .btn-accent { background: var(--accent); color: #fff; }
+      .btn-accent:hover { background: var(--accent-dark); }
+      .btn-brand { background: var(--brand); color: #fff; }
+      .btn-brand:hover { filter: brightness(1.1); }
+      .btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+      .btn-small { padding: 6px 12px; min-height: 2.25rem; font-size: .9rem; border-radius: 8px; }
+      .btn-danger-ghost { background: transparent; border-color: var(--danger); color: var(--danger); }
+
+      /* ---------- Navegación ---------- */
+      .nav {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--surface); border-bottom: 1px solid var(--line);
+      }
+      .nav-inner {
+        max-width: 1180px; margin: 0 auto; padding: 8px 20px;
+        display: flex; gap: 8px; flex-wrap: wrap;
+      }
+      .nav a {
+        padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 600;
+        color: var(--ink); background: var(--surface-2); font-size: .92rem;
+        display: inline-flex; align-items: center; min-height: 2.25rem;
+      }
+      .nav a:hover { background: var(--brand-soft); }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 48px; }
+      section { margin-top: 38px; scroll-margin-top: 76px; }
+      .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; margin-bottom: 6px; }
+      .sec-head h2 { font-size: 1.45rem; font-weight: 800; }
+      .sec-head .tag {
+        font-family: "IBM Plex Mono", monospace; font-size: .78rem; font-weight: 600;
+        background: var(--brand-dark); color: #fff; border-radius: 6px; padding: 3px 8px;
+      }
+      .sec-sub { color: var(--muted); margin: 0 0 16px; max-width: 46rem; }
+
+      /* ---------- Tarjetas KPI ---------- */
+      .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 22px; }
+      @media (min-width: 860px) { .kpis { grid-template-columns: repeat(5, 1fr); } }
+      .kpi {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 14px 16px; box-shadow: var(--shadow);
+      }
+      .kpi .label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+      .kpi .value { font-family: "IBM Plex Mono", monospace; font-size: 1.55rem; font-weight: 600; margin-top: 2px; }
+      .kpi .hint { font-size: .8rem; color: var(--muted); }
+      .kpi.alert .value { color: var(--danger); }
+
+      /* ---------- Paneles y tablas ---------- */
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px;
+      }
+      .panel h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+      .grid-2 { display: grid; gap: 16px; }
+      @media (min-width: 900px) { .grid-2 { grid-template-columns: 1fr 1fr; } .grid-2.wide-left { grid-template-columns: 3fr 2fr; } }
+
+      .table-scroll { overflow-x: hidden; }
+      table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+      th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 10px; border-bottom: 2px solid var(--line); }
+      td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      tr:last-child td { border-bottom: none; }
+      .num { font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+      .badge {
+        display: inline-block; font-size: .76rem; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap;
+      }
+      .badge-ok { background: var(--ok-soft); color: var(--ok); }
+      .badge-warn { background: var(--warn-soft); color: var(--warn); }
+      .badge-danger { background: var(--danger-soft); color: var(--danger); }
+      .badge-neutral { background: var(--surface-2); color: var(--muted); }
+      .badge-brand { background: var(--brand-soft); color: var(--brand); }
+
+      @media (max-width: 760px) {
+        table, tbody, tr, td { display: block; width: 100%; }
+        thead { display: none; }
+        tr { border: 1px solid var(--line); border-radius: 12px; padding: 8px 6px; margin-bottom: 10px; background: var(--surface); }
+        td { border-bottom: none; display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 5px 10px; text-align: right; }
+        td::before { content: attr(data-label); font-weight: 600; font-size: .8rem; color: var(--muted); text-align: left; }
+        td.cell-main { font-weight: 700; font-size: 1rem; }
+        td.cell-main::before { content: ""; }
+        td.cell-main { justify-content: flex-start; text-align: left; }
+      }
+
+      /* ---------- Formularios ---------- */
+      .form-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+      @media (min-width: 700px) { .form-grid.cols-2 { grid-template-columns: 1fr 1fr; } .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); } }
+      label.field { display: block; font-size: .86rem; font-weight: 600; }
+      label.field span { display: block; margin-bottom: 4px; color: var(--muted); }
+      input[type="text"], input[type="number"], input[type="password"], select, input[type="file"] {
+        width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--surface); min-height: 2.75rem;
+      }
+      input:focus, select:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+      .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+      .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+      .toolbar .grow { flex: 1 1 200px; }
+
+      /* ---------- Resultados IA (siempre claros y legibles) ---------- */
+      .result-box {
+        background: var(--result-bg); color: var(--result-ink);
+        border: 1px solid var(--result-line); border-radius: 14px; padding: 18px; margin-top: 16px;
+      }
+      .result-box h3, .result-box h4 { color: var(--result-ink); }
+      .result-box p, .result-box li { color: var(--result-ink); }
+      .result-box .muted { color: #6b5716; }
+      .score-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 12px; }
+      .score-big { font-family: "IBM Plex Mono", monospace; font-size: 2.6rem; font-weight: 600; line-height: 1; }
+      .score-bar { flex: 1 1 180px; height: 14px; border-radius: 999px; background: #eadfc2; overflow: hidden; }
+      .score-bar > div { height: 100%; border-radius: 999px; }
+      .finding {
+        background: #ffffff; color: #241a04; border: 1px solid var(--result-line);
+        border-radius: 12px; padding: 12px 14px; margin-top: 10px;
+      }
+      .finding .f-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+      .finding .f-title { font-weight: 700; }
+      .finding p { margin: 4px 0; font-size: .93rem; }
+      .finding .rec { font-size: .9rem; }
+      .sev { font-size: .74rem; font-weight: 800; border-radius: 999px; padding: 2px 9px; text-transform: uppercase; letter-spacing: .03em; }
+      .sev-critica { background: #7a130c; color: #fff; }
+      .sev-alta { background: #b42318; color: #fff; }
+      .sev-media { background: #b54708; color: #fff; }
+      .sev-baja { background: #6941c6; color: #fff; }
+      .owasp { font-family: "IBM Plex Mono", monospace; font-size: .76rem; font-weight: 600; background: var(--result-soft); color: #6b5716; border-radius: 6px; padding: 2px 7px; }
+      .empty-note { border: 1px dashed var(--line); border-radius: 12px; padding: 16px; color: var(--muted); background: var(--surface); margin-top: 16px; }
+      .msg { border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-weight: 500; display: none; }
+      .msg.show { display: block; }
+      .msg-error { background: var(--result-bg); color: var(--result-ink); border: 1px solid var(--danger); }
+      .msg-ok { background: var(--result-bg); color: var(--result-ink); border: 1px solid var(--ok); }
+
+      /* ---------- Pruebas guiadas ---------- */
+      .tests { display: grid; gap: 12px; }
+      @media (min-width: 860px) { .tests { grid-template-columns: 1fr 1fr; } }
+      .test-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+      .test-card .t-head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+      .test-num {
+        font-family: "IBM Plex Mono", monospace; font-weight: 600; background: var(--brand-dark); color: #fff;
+        width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+      }
+      .test-card h3 { font-size: 1rem; }
+      .test-card p { margin: 4px 0; font-size: .92rem; color: var(--muted); }
+      .test-card p strong { color: var(--ink); }
+      .test-card .btn { margin-top: 10px; }
+
+      .steps { display: grid; gap: 12px; }
+      @media (min-width: 860px) { .steps { grid-template-columns: repeat(4, 1fr); } }
+      .step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+      .step .n { font-family: "IBM Plex Mono", monospace; font-weight: 600; color: var(--accent); font-size: 1.2rem; }
+      .step p { margin: 4px 0 0; font-size: .92rem; }
+      footer { margin-top: 44px; border-top: 1px solid var(--line); padding-top: 18px; color: var(--muted); font-size: .88rem; }
+      /* ---------- FODA · Diagrama ANÁLISIS FODA (como la documentación) ---------- */
+      .foda-diagram {
+        background: #f7f3ec; color: #2c3e50;
+        border: 1px solid var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px;
+      }
+      .foda-band {
+        background: #2f4356; color: #ffffff; text-align: center;
+        font-family: "Archivo", "IBM Plex Sans", sans-serif;
+        font-size: clamp(1.25rem, 3.5vw, 1.8rem); font-weight: 600;
+        letter-spacing: .14em; text-transform: uppercase;
+        padding: 18px 16px;
+      }
+      .foda-intro { margin: 0; padding: 16px 22px 0; text-align: center; color: #5a6b7a; font-size: .93rem; }
+      .foda-stage {
+        position: relative;
+        display: grid; grid-template-columns: 1fr 1fr;
+        column-gap: 168px; row-gap: 64px;
+        padding: 34px 40px 30px;
+      }
+      /* Cruz azul oscuro del diagrama */
+      .foda-stage::before, .foda-stage::after { content: ""; position: absolute; background: #2f4356; z-index: 0; }
+      .foda-stage::before { left: 50%; top: 0; bottom: 0; width: 13px; transform: translateX(-50%); }
+      .foda-stage::after { top: 50%; left: 0; right: 0; height: 13px; transform: translateY(-50%); }
+      .foda-quad { position: relative; z-index: 1; overflow: hidden; padding: 4px 2px; }
+      .foda-quad .foda-wm {
+        position: absolute; right: 2px; bottom: -34px; z-index: 0;
+        font-family: "Archivo", sans-serif; font-size: 7.5rem; font-weight: 800; line-height: 1;
+        color: rgba(44, 62, 80, .07); pointer-events: none; user-select: none;
+      }
+      .foda-quad h3 {
+        position: relative; z-index: 1;
+        font-size: 1.18rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+        color: #2c3e50; margin-bottom: 12px; padding-bottom: 8px;
+      }
+      .foda-quad h3::after { content: ""; position: absolute; left: 0; bottom: 0; width: 52px; height: 4px; border-radius: 2px; background: var(--fq, #2f4356); }
+      .foda-quad--f { --fq: #a93226; }
+      .foda-quad--o { --fq: #5d6d5e; }
+      .foda-quad--d { --fq: #5d7d9a; }
+      .foda-quad--a { --fq: #b7952b; }
+      .foda-quad ul { position: relative; z-index: 1; margin: 0; padding-left: 20px; }
+      .foda-quad li { margin-bottom: 8px; font-size: .95rem; line-height: 1.45; color: #34495e; }
+      .foda-quad li::marker { color: var(--fq, #2f4356); }
+      .foda-quad li:last-child { margin-bottom: 0; }
+      .foda-center {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        z-index: 2; width: 232px; height: 232px;
+        filter: drop-shadow(0 8px 18px rgba(44, 62, 80, .28));
+      }
+      .foda-center svg { display: block; width: 100%; height: 100%; }
+      .foda-center .foda-word {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        font-family: "Archivo", sans-serif; font-size: 2.9rem; font-weight: 800; letter-spacing: .04em; color: #2c3e50;
+      }
+      .foda-scores {
+        position: relative; z-index: 1;
+        display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        padding: 0 40px 26px;
+      }
+      .foda-score {
+        background: #ffffff; border: 1px solid #ddd5c4; border-radius: 12px;
+        padding: 12px 16px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+      }
+      .foda-score .s-label { font-size: .82rem; font-weight: 700; color: #5a6b7a; text-transform: uppercase; letter-spacing: .04em; }
+      .foda-score .s-value { font-family: "IBM Plex Mono", monospace; font-size: 1.7rem; font-weight: 600; color: #2c3e50; line-height: 1; }
+      .foda-score .s-hint { font-size: .82rem; color: #5a6b7a; }
+      @media (max-width: 900px) {
+        .foda-stage { display: flex; flex-direction: column; gap: 22px; padding: 24px 20px 8px; }
+        .foda-stage::before, .foda-stage::after { display: none; }
+        .foda-center { position: relative; left: auto; top: auto; transform: none; order: -1; margin: 0 auto; width: 196px; height: 196px; }
+        .foda-center .foda-word { font-size: 2.4rem; }
+        .foda-scores { grid-template-columns: 1fr; padding: 14px 20px 22px; }
+        .foda-quad .foda-wm { font-size: 5.5rem; bottom: -24px; }
+      }
+      .fin-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-top: 12px; }
+      @media (min-width: 860px) { .fin-grid { grid-template-columns: repeat(4, 1fr); } }
+      .hidden { display: none !important; }
+      /* ---------- Prevención · Entradas y DLP ---------- */
+      .alert-banner { border-radius:14px; padding:16px 18px; margin-bottom:16px; display:none; border:1px solid var(--danger); background:var(--danger-soft); color:var(--ink); }
+      .alert-banner.show { display:block; }
+      .alert-banner strong { display:block; font-size:1.02rem; }
+      .alert-banner p { margin:4px 0 0; font-size:.93rem; color:var(--muted); }
+      .threat-grid { display:grid; gap:12px; grid-template-columns:1fr; }
+      @media (min-width:700px){ .threat-grid{ grid-template-columns:1fr 1fr; } }
+      @media (min-width:1020px){ .threat-grid{ grid-template-columns:1fr 1fr 1fr; } }
+      .threat-card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow); }
+      .threat-card h3 { font-size:1rem; margin-bottom:6px; }
+      .threat-card p { margin:0 0 8px; font-size:.92rem; color:var(--muted); }
+      .threat-card p strong { color:var(--ink); }
+      .threat-card ul { margin:6px 0 0; padding-left:18px; font-size:.9rem; }
+      .threat-card li { margin-bottom:4px; }
+      .quick-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+      .live-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); margin-right:6px; vertical-align:middle; }
+      textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:84px; resize:vertical; }
+    </style>
+  </head>
+  <body>
+    <header class="topband">
+      <div class="topband-inner">
+        <div>
+          <div class="place">Comercializadora La Central · Ixtapaluca, Estado de México</div>
+          <h1>Sistema de Inventario y Ventas</h1>
+          <p>Control de productos, ventas del día, usuarios y accesos, con dos analizadores automáticos de seguridad: escáner de vulnerabilidades OWASP y detector de anomalías de acceso.</p>
+        </div>
+        <div class="portable-box">
+          <strong>Versión portable para tu computadora</strong>
+          <p>Descarga el archivo, guárdalo donde quieras y ábrelo con doble clic. No se instala nada y no necesita internet.</p>
+          <button class="btn btn-accent" id="btn-download-top" type="button">⬇ Descargar archivo portable (.html)</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="nav" aria-label="Secciones del sistema">
+      <div class="nav-inner">
+        <a href="#panel">Panel</a>
+        <a href="#proyecto">Proyecto</a>
+        <a href="#riesgos">Riesgos</a>
+        <a href="#inventario">Inventario</a>
+        <a href="#ventas">Ventas</a>
+        <a href="#accesos">Usuarios y accesos</a>
+        <a href="#prevencion">Prevención</a>
+        <a href="#ia1">IA 1 · Vulnerabilidades</a>
+        <a href="#ia2">IA 2 · Anomalías</a>
+        <a href="#metricas-ia">Métricas IA</a>
+        <a href="#pruebas">Pruebas guiadas</a>
+        <a href="#respaldo">Respaldo</a>
+      </div>
+    </nav>
+
+    <div class="wrap">
+      <!-- ================= PANEL ================= -->
+      <section id="panel">
+        <div class="kpis" id="kpis"></div>
+      </section>
+
+      <!-- ================= PROYECTO · FINANZAS ================= -->
+      <section id="proyecto">
+        <div class="sec-head"><span class="tag">Punto 1</span><h2>Proyecto y finanzas</h2></div>
+        <p class="sec-sub">Cifras del proyecto, idénticas a las de la documentación: inversión, costos operativos, flujos e indicadores de rentabilidad, y el FODA de la comercializadora como negocio de abarrotes.</p>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h3>CAPEX · Inversión inicial</h3>
+            <div class="table-scroll"><table>
+              <thead><tr><th>Concepto</th><th>MXN</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Concepto">Identidad, MFA y PAM</td><td data-label="MXN"><span class="num">$210,000</span></td></tr>
+                <tr><td data-label="Concepto">Firewall y segmentación Zero Trust</td><td data-label="MXN"><span class="num">$240,000</span></td></tr>
+                <tr><td data-label="Concepto">EDR y SIEM (implantación)</td><td data-label="MXN"><span class="num">$260,000</span></td></tr>
+                <tr><td data-label="Concepto">Respaldos inmutables y almacenamiento</td><td data-label="MXN"><span class="num">$190,000</span></td></tr>
+                <tr><td data-label="Concepto">Cifrado, hardening y consultoría</td><td data-label="MXN"><span class="num">$150,000</span></td></tr>
+                <tr><td data-label="Concepto">Capacitación inicial y simulaciones</td><td data-label="MXN"><span class="num">$100,000</span></td></tr>
+                <tr><td data-label="Concepto"><strong>Total inversión inicial</strong></td><td data-label="MXN"><span class="num"><strong>$1,150,000</strong></span></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="panel">
+            <h3>OPEX · Costo operativo anual</h3>
+            <div class="table-scroll"><table>
+              <thead><tr><th>Concepto</th><th>MXN / año</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Concepto">Licencias EDR/SIEM y MFA</td><td data-label="MXN / año"><span class="num">$180,000</span></td></tr>
+                <tr><td data-label="Concepto">Nube, respaldos y almacenamiento</td><td data-label="MXN / año"><span class="num">$96,000</span></td></tr>
+                <tr><td data-label="Concepto">Soporte y mantenimiento</td><td data-label="MXN / año"><span class="num">$84,000</span></td></tr>
+                <tr><td data-label="Concepto">Capacitación continua y simulaciones</td><td data-label="MXN / año"><span class="num">$60,000</span></td></tr>
+                <tr><td data-label="Concepto"><strong>Total OPEX anual</strong></td><td data-label="MXN / año"><span class="num"><strong>$420,000</strong></span></td></tr>
+              </tbody>
+            </table></div>
+            <p style="color:var(--muted);font-size:.88rem;margin:12px 0 0;">El OPEX ya está descontado (neteado) en los flujos netos anuales de abajo.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Flujos e indicadores</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Concepto</th><th>Inversión</th><th>Año 1</th><th>Año 2</th><th>Año 3</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Concepto">Flujo neto (MXN)</td><td data-label="Inversión"><span class="num">—</span></td><td data-label="Año 1"><span class="num">$485,000</span></td><td data-label="Año 2"><span class="num">$562,000</span></td><td data-label="Año 3"><span class="num">$618,000</span></td></tr>
+              <tr><td data-label="Concepto">Flujo acumulado</td><td data-label="Inversión"><span class="num">−$1,150,000</span></td><td data-label="Año 1"><span class="num">−$665,000</span></td><td data-label="Año 2"><span class="num">−$103,000</span></td><td data-label="Año 3"><span class="num">+$515,000</span></td></tr>
+            </tbody>
+          </table></div>
+          <div class="fin-grid">
+            <div class="kpi"><div class="label">Inversión inicial</div><div class="value">$1,150,000</div><div class="hint">MXN · CAPEX total</div></div>
+            <div class="kpi"><div class="label">VPN (tasa 12%)</div><div class="value">$170,939</div><div class="hint">MXN · mayor que 0, se acepta</div></div>
+            <div class="kpi"><div class="label">TIR</div><div class="value">20.11%</div><div class="hint">superior al 12% de descuento</div></div>
+            <div class="kpi"><div class="label">ROI a 3 años</div><div class="value">44.78%</div><div class="hint">recuperación en 2.17 años</div></div>
+          </div>
+          <p style="color:var(--muted);font-size:.92rem;margin:14px 0 0;">Verificación: VPN (12%) = −1,150,000 + 485,000/1.12 + 562,000/1.12² + 618,000/1.12³ = <strong style="color:var(--ink);">$170,939 MXN</strong>. ROI = (1,665,000 − 1,150,000) / 1,150,000 = 44.78%. Recuperación: 2 + 103,000/618,000 = <strong style="color:var(--ink);">2.17 años</strong>.</p>
+        </div>
+
+        <div class="foda-diagram" role="figure" aria-label="Diagrama de análisis FODA de Comercializadora La Central: fortalezas, oportunidades, debilidades y amenazas del negocio de abarrotes">
+          <div class="foda-band">Análisis FODA</div>
+          <p class="foda-intro">Comercializadora La Central como negocio de abarrotes y medio mayoreo — los mismos factores de la sección 1.2 de la documentación. Los riesgos de sistemas no van en este FODA: se valoran en pesos en la sección de Riesgos (ALE).</p>
+          <div class="foda-stage">
+            <div class="foda-center" aria-hidden="true">
+              <svg viewBox="0 0 200 200" focusable="false">
+                <path d="M 5 100 A 95 95 0 0 1 100 5 L 100 30 A 70 70 0 0 0 30 100 Z" fill="#a93226"></path>
+                <path d="M 100 5 A 95 95 0 0 1 195 100 L 170 100 A 70 70 0 0 0 100 30 Z" fill="#5d6d5e"></path>
+                <path d="M 195 100 A 95 95 0 0 1 100 195 L 100 170 A 70 70 0 0 0 170 100 Z" fill="#b7952b"></path>
+                <path d="M 100 195 A 95 95 0 0 1 5 100 L 30 100 A 70 70 0 0 0 100 170 Z" fill="#5d7d9a"></path>
+                <circle cx="100" cy="100" r="69" fill="#ffffff"></circle>
+              </svg>
+              <span class="foda-word">FODA</span>
+            </div>
+            <div class="foda-quad foda-quad--f">
+              <span class="foda-wm" aria-hidden="true">F</span>
+              <h3>Fortalezas</h3>
+              <ul>
+                <li>Cartera local fiel y rutas consolidadas en 5 municipios de la zona oriente.</li>
+                <li>CEDIS propio de 2,500 m² y flota propia de 18 unidades.</li>
+                <li>Surtido de más de 3,800 SKU de abarrotes, limpieza y cuidado personal.</li>
+                <li>Crédito a 7 y 15 días al medio mayoreo y trato directo con el cliente de tiendita.</li>
+              </ul>
+            </div>
+            <div class="foda-quad foda-quad--o">
+              <span class="foda-wm" aria-hidden="true">O</span>
+              <h3>Oportunidades</h3>
+              <ul>
+                <li>Crecimiento de tienditas y comercios de barrio en la zona oriente.</li>
+                <li>Clientes que piden ordenar y pagar en digital.</li>
+                <li>Mejores precios de proveedores a cambio de datos de venta.</li>
+                <li>Apoyos a la digitalización y financiamiento de pymes.</li>
+              </ul>
+            </div>
+            <div class="foda-quad foda-quad--d">
+              <span class="foda-wm" aria-hidden="true">D</span>
+              <h3>Debilidades</h3>
+              <ul>
+                <li>Ventas concentradas en mostrador y teléfono, con pocos clientes usando el pedido por aplicación.</li>
+                <li>Un solo CEDIS: un paro detiene surtido y reparto.</li>
+                <li>Inventario muy amplio con capital detenido en almacén y mermas.</li>
+              </ul>
+            </div>
+            <div class="foda-quad foda-quad--a">
+              <span class="foda-wm" aria-hidden="true">A</span>
+              <h3>Amenazas</h3>
+              <ul>
+                <li>Competencia de cadenas y plataformas mayoristas en línea por precio.</li>
+                <li>Aumento de precios de abarrotes y proveedores.</li>
+                <li>Inseguridad en las rutas de reparto.</li>
+                <li>Clientes que se atrasan en el crédito o reducen sus pedidos.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="foda-scores">
+            <div class="foda-score"><span class="s-label">EFI · Factores internos</span><span class="s-value">2.69</span><span class="s-hint">mayor que 2.50 · posición interna fuerte</span></div>
+            <div class="foda-score"><span class="s-label">EFE · Factores externos</span><span class="s-value">2.71</span><span class="s-hint">mayor que 2.50 · respuesta sobre el promedio</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Matriz EFI · Evaluación de factores internos</h3>
+            <div class="table-scroll"><table>
+              <thead><tr><th>Factor interno</th><th>Peso</th><th>Calif.</th><th>Ponderado</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Factor">F1 · Cartera local fiel y rutas consolidadas en 5 municipios</td><td data-label="Peso"><span class="num">0.18</span></td><td data-label="Calif."><span class="num">4</span></td><td data-label="Ponderado"><span class="num">0.72</span></td></tr>
+                <tr><td data-label="Factor">F2 · CEDIS propio de 2,500 m² y flota propia de 18 unidades</td><td data-label="Peso"><span class="num">0.16</span></td><td data-label="Calif."><span class="num">4</span></td><td data-label="Ponderado"><span class="num">0.64</span></td></tr>
+                <tr><td data-label="Factor">F3 · Surtido de más de 3,800 SKU</td><td data-label="Peso"><span class="num">0.14</span></td><td data-label="Calif."><span class="num">3</span></td><td data-label="Ponderado"><span class="num">0.42</span></td></tr>
+                <tr><td data-label="Factor">F4 · Crédito a 7 y 15 días y trato directo con la tiendita</td><td data-label="Peso"><span class="num">0.12</span></td><td data-label="Calif."><span class="num">3</span></td><td data-label="Ponderado"><span class="num">0.36</span></td></tr>
+                <tr><td data-label="Factor">D1 · Ventas concentradas en mostrador y teléfono; pocos clientes usan el pedido por aplicación</td><td data-label="Peso"><span class="num">0.13</span></td><td data-label="Calif."><span class="num">1</span></td><td data-label="Ponderado"><span class="num">0.13</span></td></tr>
+                <tr><td data-label="Factor">D2 · Un solo CEDIS; un paro detiene surtido y reparto</td><td data-label="Peso"><span class="num">0.12</span></td><td data-label="Calif."><span class="num">1</span></td><td data-label="Ponderado"><span class="num">0.12</span></td></tr>
+                <tr><td data-label="Factor">D3 · Inventario amplio con capital detenido y mermas</td><td data-label="Peso"><span class="num">0.15</span></td><td data-label="Calif."><span class="num">2</span></td><td data-label="Ponderado"><span class="num">0.30</span></td></tr>
+                <tr><td data-label="Factor"><strong>Total EFI</strong></td><td data-label="Peso"><span class="num"><strong>1.00</strong></span></td><td data-label="Calif."><span class="num">—</span></td><td data-label="Ponderado"><span class="num"><strong>2.69</strong></span></td></tr>
+              </tbody>
+            </table></div>
+            <p style="color:var(--muted);font-size:.88rem;margin:12px 0 0;">Calificación: 4 = fortaleza mayor, 3 = fortaleza menor, 2 = debilidad menor, 1 = debilidad mayor. Un EFI de 2.69, por arriba de 2.50, indica una posición interna fuerte.</p>
+          </div>
+          <div class="panel">
+            <h3>Matriz EFE · Evaluación de factores externos</h3>
+            <div class="table-scroll"><table>
+              <thead><tr><th>Factor externo</th><th>Peso</th><th>Calif.</th><th>Ponderado</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Factor">O1 · Crecimiento de tienditas y comercios de barrio en la zona oriente</td><td data-label="Peso"><span class="num">0.16</span></td><td data-label="Calif."><span class="num">4</span></td><td data-label="Ponderado"><span class="num">0.64</span></td></tr>
+                <tr><td data-label="Factor">O2 · Clientes que piden ordenar y pagar en digital</td><td data-label="Peso"><span class="num">0.14</span></td><td data-label="Calif."><span class="num">3</span></td><td data-label="Ponderado"><span class="num">0.42</span></td></tr>
+                <tr><td data-label="Factor">O3 · Mejores precios de proveedores a cambio de datos de venta</td><td data-label="Peso"><span class="num">0.13</span></td><td data-label="Calif."><span class="num">3</span></td><td data-label="Ponderado"><span class="num">0.39</span></td></tr>
+                <tr><td data-label="Factor">O4 · Apoyos a la digitalización y financiamiento de pymes</td><td data-label="Peso"><span class="num">0.12</span></td><td data-label="Calif."><span class="num">3</span></td><td data-label="Ponderado"><span class="num">0.36</span></td></tr>
+                <tr><td data-label="Factor">A1 · Competencia de cadenas y plataformas mayoristas en línea por precio</td><td data-label="Peso"><span class="num">0.12</span></td><td data-label="Calif."><span class="num">2</span></td><td data-label="Ponderado"><span class="num">0.24</span></td></tr>
+                <tr><td data-label="Factor">A2 · Aumento de precios de abarrotes y proveedores</td><td data-label="Peso"><span class="num">0.11</span></td><td data-label="Calif."><span class="num">2</span></td><td data-label="Ponderado"><span class="num">0.22</span></td></tr>
+                <tr><td data-label="Factor">A3 · Inseguridad en las rutas de reparto</td><td data-label="Peso"><span class="num">0.11</span></td><td data-label="Calif."><span class="num">2</span></td><td data-label="Ponderado"><span class="num">0.22</span></td></tr>
+                <tr><td data-label="Factor">A4 · Clientes que se atrasan en el crédito o reducen sus pedidos</td><td data-label="Peso"><span class="num">0.11</span></td><td data-label="Calif."><span class="num">2</span></td><td data-label="Ponderado"><span class="num">0.22</span></td></tr>
+                <tr><td data-label="Factor"><strong>Total EFE</strong></td><td data-label="Peso"><span class="num"><strong>1.00</strong></span></td><td data-label="Calif."><span class="num">—</span></td><td data-label="Ponderado"><span class="num"><strong>2.71</strong></span></td></tr>
+              </tbody>
+            </table></div>
+            <p style="color:var(--muted);font-size:.88rem;margin:12px 0 0;">Calificación: qué tan bien responde la comercializadora a cada factor (4 = respuesta superior, 1 = respuesta pobre). Un EFE de 2.71, por arriba de 2.50, indica una respuesta sobre el promedio.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Estrategias del FODA</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Tipo</th><th>Estrategia comercial</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Tipo"><span class="badge badge-ok">FO</span></td><td data-label="Estrategia">Crecer el pedido por aplicación apoyándose en la cartera fiel y las rutas consolidadas en 5 municipios, aprovechando que los clientes ya piden ordenar y pagar en digital.</td></tr>
+              <tr><td data-label="Tipo"><span class="badge badge-warn">DO</span></td><td data-label="Estrategia">Reducir la dependencia del mostrador y del teléfono y no depender de un solo CEDIS, usando los apoyos a la digitalización y el financiamiento de pymes.</td></tr>
+              <tr><td data-label="Tipo"><span class="badge badge-brand">FA</span></td><td data-label="Estrategia">Defenderse de las cadenas y plataformas mayoristas con cercanía, ruta y crédito a 7 y 15 días, en vez de competir solo por precio.</td></tr>
+              <tr><td data-label="Tipo"><span class="badge badge-danger">DA</span></td><td data-label="Estrategia">Cuidar el margen negociando por volumen con proveedores, controlando mermas y capital detenido en almacén, y vigilando la cartera vencida.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ================= RIESGOS · ALE / RTO / RPO ================= -->
+      <section id="riesgos">
+        <div class="sec-head"><span class="tag">Punto 4</span><h2>Riesgos y continuidad</h2></div>
+        <p class="sec-sub">Análisis cuantitativo de riesgos (ALE = SLE × ARO) y objetivos de recuperación, con las mismas cifras de la documentación.</p>
+        <div class="panel">
+          <h3>Pérdida anual esperada (ALE) por amenaza</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Amenaza</th><th>SLE (MXN)</th><th>ARO</th><th>ALE actual</th><th>ALE residual</th></tr></thead>
+            <tbody>
+              <tr><td class="cell-main" data-label="">Ransomware sobre ERP/POS</td><td data-label="SLE"><span class="num">$840,000</span></td><td data-label="ARO"><span class="num">0.50</span></td><td data-label="ALE actual"><span class="num">$420,000</span></td><td data-label="ALE residual"><span class="num">$110,000</span></td></tr>
+              <tr><td class="cell-main" data-label="">Phishing / compromiso de credenciales</td><td data-label="SLE"><span class="num">$280,000</span></td><td data-label="ARO"><span class="num">1.20</span></td><td data-label="ALE actual"><span class="num">$336,000</span></td><td data-label="ALE residual"><span class="num">$95,000</span></td></tr>
+              <tr><td class="cell-main" data-label="">Fuga de datos de clientes</td><td data-label="SLE"><span class="num">$650,000</span></td><td data-label="ARO"><span class="num">0.30</span></td><td data-label="ALE actual"><span class="num">$195,000</span></td><td data-label="ALE residual"><span class="num">$55,000</span></td></tr>
+              <tr><td class="cell-main" data-label="">Indisponibilidad POS / red</td><td data-label="SLE"><span class="num">$180,000</span></td><td data-label="ARO"><span class="num">2.00</span></td><td data-label="ALE actual"><span class="num">$360,000</span></td><td data-label="ALE residual"><span class="num">$80,000</span></td></tr>
+              <tr><td class="cell-main" data-label="">Fraude interno / abuso de privilegios</td><td data-label="SLE"><span class="num">$300,000</span></td><td data-label="ARO"><span class="num">0.40</span></td><td data-label="ALE actual"><span class="num">$120,000</span></td><td data-label="ALE residual"><span class="num">$45,000</span></td></tr>
+              <tr><td class="cell-main" data-label=""><strong>TOTAL</strong></td><td data-label="SLE"><span class="num">—</span></td><td data-label="ARO"><span class="num">—</span></td><td data-label="ALE actual"><span class="num"><strong>$1,431,000</strong></span></td><td data-label="ALE residual"><span class="num"><strong>$385,000</strong></span></td></tr>
+            </tbody>
+          </table></div>
+          <p style="color:var(--muted);font-size:.92rem;margin:12px 0 0;">Reducción total: <strong style="color:var(--ink);">$1,046,000 MXN al año (−73.1%)</strong>, de $1,431,000 a $385,000. El residual de $385,000 se acepta por Dirección con revisión trimestral y es la base que justifica la inversión de $1,150,000.</p>
+        </div>
+        <div class="fin-grid" style="margin-top:0;">
+          <div class="kpi"><div class="label">ALE actual</div><div class="value">$1,431,000</div><div class="hint">MXN / año, sin controles</div></div>
+          <div class="kpi"><div class="label">ALE residual</div><div class="value">$385,000</div><div class="hint">MXN / año, con controles</div></div>
+          <div class="kpi"><div class="label">RTO</div><div class="value">4 horas</div><div class="hint">volver a vender y operar</div></div>
+          <div class="kpi"><div class="label">RPO · transacciones</div><div class="value">1 hora</div><div class="hint">máximo 1 h de ventas por re-capturar</div></div>
+        </div>
+        <div class="panel" style="margin-top:16px;">
+          <h3>Continuidad y respaldos</h3>
+          <p style="margin:0;color:var(--muted);">Respaldos con regla <strong style="color:var(--ink);">3-2-1</strong> y copia inmutable, restauración probada cada mes. <strong style="color:var(--ink);">RTO 4 horas</strong> y <strong style="color:var(--ink);">RPO 1 hora para transacciones</strong> (máximo una hora de ventas por re-capturar desde tickets). Plan B: operación manual temporal acotada —máximo 4 horas— con ticket impreso y recaptura al restaurar.</p>
+        </div>
+      </section>
+
+      <!-- ================= INVENTARIO ================= -->
+      <section id="inventario">
+        <div class="sec-head"><span class="tag">Módulo 1</span><h2>Inventario</h2></div>
+        <p class="sec-sub">Productos de la tienda con existencias, precios y nivel mínimo. Cuando el stock baja del mínimo, el producto se marca en alerta.</p>
+
+        <div class="panel">
+          <div class="toolbar">
+            <div class="grow"><input type="text" id="search-product" placeholder="Buscar por nombre o SKU…" aria-label="Buscar producto" /></div>
+            <select id="filter-category" aria-label="Filtrar por categoría" style="flex:0 1 200px;">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Producto</th><th>SKU</th><th>Categoría</th><th>Compra</th><th>Venta</th><th>Stock</th><th>Mínimo</th><th>Estado</th><th>Ajuste</th></tr></thead>
+              <tbody id="products-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Agregar producto</h3>
+            <form id="form-add-product">
+              <div class="form-grid cols-2">
+                <label class="field"><span>Nombre</span><input type="text" id="np-name" required placeholder="Ej. Sal de mesa 1 kg" /></label>
+                <label class="field"><span>Categoría</span>
+                  <select id="np-category">
+                    <option>Granos</option><option>Aceites</option><option>Endulzantes</option>
+                    <option>Lácteos</option><option>Pastas</option><option>Enlatados</option>
+                    <option>Bebidas</option><option>Limpieza</option><option>Otros</option>
+                  </select>
+                </label>
+                <label class="field"><span>Precio de compra ($)</span><input type="number" id="np-buy" min="0" step="0.5" required /></label>
+                <label class="field"><span>Precio de venta ($)</span><input type="number" id="np-sell" min="0" step="0.5" required /></label>
+                <label class="field"><span>Stock inicial</span><input type="number" id="np-stock" min="0" step="1" required /></label>
+                <label class="field"><span>Stock mínimo</span><input type="number" id="np-min" min="0" step="1" value="10" required /></label>
+              </div>
+              <div class="form-actions"><button class="btn btn-brand" type="submit">Agregar al inventario</button></div>
+              <div class="msg msg-ok" id="msg-add-product"></div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Editar precio o stock</h3>
+            <form id="form-edit-product">
+              <div class="form-grid">
+                <label class="field"><span>Producto</span><select id="ep-select"></select></label>
+                <div class="form-grid cols-2" style="display:grid;gap:12px;">
+                  <label class="field"><span>Nuevo precio de venta ($)</span><input type="number" id="ep-sell" min="0" step="0.5" /></label>
+                  <label class="field"><span>Nuevo stock</span><input type="number" id="ep-stock" min="0" step="1" /></label>
+                </div>
+              </div>
+              <div class="form-actions"><button class="btn btn-brand" type="submit">Guardar cambios</button></div>
+              <p style="color:var(--muted);font-size:.88rem;margin:10px 0 0;">Los cambios hechos aquí quedan registrados como autorizados. La prueba 7 de abajo simula un cambio de precio <strong>sin</strong> autorización para que la IA 1 lo detecte.</p>
+              <div class="msg msg-ok" id="msg-edit-product"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VENTAS ================= -->
+      <section id="ventas">
+        <div class="sec-head"><span class="tag">Módulo 2</span><h2>Ventas</h2></div>
+        <p class="sec-sub">Registra ventas y descuenta el stock al momento. Si intentas vender más de lo que hay, el sistema lo bloquea y lo deja asentado como evento de integridad para la IA 1.</p>
+
+        <div class="grid-2 wide-left">
+          <div class="panel">
+            <h3>Historial de ventas</h3>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Folio</th><th>Producto</th><th>Cantidad</th><th>Total</th><th>Vendedor</th><th>Hora</th></tr></thead>
+                <tbody id="sales-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Registrar venta</h3>
+            <form id="form-sale">
+              <div class="form-grid">
+                <label class="field"><span>Producto</span><select id="sale-product"></select></label>
+                <label class="field"><span>Cantidad</span><input type="number" id="sale-qty" min="1" step="1" value="1" required /></label>
+                <label class="field"><span>Vendedor</span>
+                  <select id="sale-seller"><option>juan.ventas</option><option>dono</option><option>admin</option></select>
+                </label>
+              </div>
+              <div class="form-actions"><button class="btn btn-accent" type="submit">Registrar venta</button></div>
+              <div class="msg msg-ok" id="msg-sale-ok"></div>
+              <div class="msg msg-error" id="msg-sale-error"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ACCESOS ================= -->
+      <section id="accesos">
+        <div class="sec-head"><span class="tag">Módulo 3</span><h2>Usuarios y accesos</h2></div>
+        <p class="sec-sub">Cuentas del personal y registro de intentos de entrada. El simulador de acceso funciona como la pantalla de login real: cada intento queda guardado en el registro y alimenta a las dos IAs.</p>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Usuarios del sistema</h3>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Usuario</th><th>Rol</th><th>Contraseña</th><th>Fortaleza</th></tr></thead>
+                <tbody id="users-body"></tbody>
+              </table>
+            </div>
+            <p style="color:var(--muted);font-size:.88rem;margin:12px 0 0;">Las contraseñas se muestran solo con fines de práctica, para que la IA 1 pueda calificar su fortaleza en el reporte.</p>
+          </div>
+
+          <div class="panel">
+            <h3>Simulador de acceso (login)</h3>
+            <form id="form-login">
+              <div class="form-grid">
+                <label class="field"><span>Usuario</span><input type="text" id="login-user" required placeholder="Ej. dono" autocomplete="off" /></label>
+                <label class="field"><span>Contraseña</span><input type="password" id="login-pass" required placeholder="Contraseña" autocomplete="off" /></label>
+                <label class="field"><span>Dirección IP</span><input type="text" id="login-ip" value="192.168.1.10" /></label>
+              </div>
+              <div class="form-actions"><button class="btn btn-brand" type="submit">Intentar acceso</button></div>
+              <div class="msg" id="msg-login"></div>
+            </form>
+            <p style="color:var(--muted);font-size:.88rem;margin:12px 0 0;">IPs habituales de la tienda y el CEDIS: <span class="mono">192.168.1.10</span>, <span class="mono">192.168.1.11</span> y <span class="mono">192.168.1.12</span>. Horario de operación: 7:00 a 22:00.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Registro de accesos</h3>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>IP</th><th>Resultado</th><th>Detalle</th></tr></thead>
+              <tbody id="access-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PREVENCIÓN ================= -->
+      <section id="prevencion">
+        <div class="sec-head"><span class="tag">Prevención</span><h2>Prevención, entradas y salida de información</h2></div>
+        <p class="sec-sub">Este módulo no espera a que pase el ataque: vigila lo que <strong>intenta entrar</strong> al sistema y lo que <strong>intenta salir</strong> de él. Cada evento sospechoso genera una alerta inmediata, queda en el historial y, si es salida de datos sensibles, se detiene.</p>
+
+        <div class="alert-banner" id="prevention-banner" role="alert" aria-live="polite"></div>
+
+        <div class="fin-grid" id="prevention-kpis" style="margin-top:0;"></div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="panel">
+            <h3><span class="live-dot" aria-hidden="true"></span>Monitor de entradas · Analizar algo que llegó</h3>
+            <p style="color:var(--muted);font-size:.92rem;margin:0 0 12px;">Pega un correo, mensaje, enlace o aviso que haya llegado a la tienda. El programa busca señales de ingeniería social, phishing, pop-ups, spam, keyloggers, intermediario y malware, y manda alerta si encuentra riesgo.</p>
+            <form id="form-inbound">
+              <div class="form-grid cols-2">
+                <label class="field"><span>Tipo / canal de entrada</span>
+                  <select id="pi-type">
+                    <option>Correo o mensaje</option><option>Phishing</option><option>Ingeniería social</option><option>Pop-up / publicidad</option><option>Archivo adjunto / descarga</option><option>Conexión de red / Wi-Fi</option><option>Programa en el equipo</option><option>Otro</option>
+                  </select>
+                </label>
+                <label class="field"><span>Origen (remitente, página o IP)</span><input type="text" id="pi-origin" placeholder="Ej. banco-seguro@ejemplo-falso.com" /></label>
+              </div>
+              <label class="field" style="margin-top:12px;"><span>Contenido que llegó (texto, enlace o nombre del archivo)</span><textarea id="pi-content" placeholder="Ej. Urgente: tu cuenta será bloqueada, verifica tu contraseña aquí: http://banco-falso.example/login"></textarea></label>
+              <div class="form-actions"><button class="btn btn-accent" type="submit">Analizar entrada y alertar si hay riesgo</button></div>
+              <div class="msg" id="msg-inbound"></div>
+            </form>
+            <h3 style="margin-top:20px;">Simular una amenaza de entrada</h3>
+            <p style="color:var(--muted);font-size:.88rem;margin:0;">Para practicar y demostrar: cada botón inyecta un caso controlado y el monitor debe alertarlo.</p>
+            <div class="quick-grid" id="prevention-quick">
+              <button class="btn btn-ghost btn-small" type="button" data-prev-sim="social">Ingeniería social</button>
+              <button class="btn btn-ghost btn-small" type="button" data-prev-sim="phishing">Phishing</button>
+              <button class="btn btn-ghost btn-small" type="button" data-prev-sim="popup">Pop-up engañoso</button>
+              <button class="btn btn-ghost btn-small" type="button" data-prev-sim="bombing">Email bombing / spam</button>
+              <button class="btn btn-ghost btn-small" type="button" data-prev-sim="keylogger">Keylogger</button>
+              <button class="btn btn-ghost btn-small" type="button" data-prev-sim="mitm">Man in the middle</button>
+              <button class="btn btn-ghost btn-small" type="button" data-prev-sim="malware">Malware</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Control de salida · DLP — que la información no se vaya sin permiso</h3>
+            <p style="color:var(--muted);font-size:.92rem;margin:0 0 12px;">Antes de que datos de clientes, crédito, contraseñas, inventario o ventas salgan por correo, USB, nube personal o WhatsApp, el programa verifica destino y volumen. Si es sensible y el destino es externo, <strong>avisa y lo detiene</strong>.</p>
+            <form id="form-outbound">
+              <div class="form-grid cols-2">
+                <label class="field"><span>Información que quiere salir</span>
+                  <select id="po-data">
+                    <option>Base de clientes y crédito</option><option>Contraseñas y accesos</option><option>Inventario y precios</option><option>Ventas y cortes de caja</option><option>Respaldo completo del sistema</option><option>Reporte interno sin datos personales</option>
+                  </select>
+                </label>
+                <label class="field"><span>Destino</span>
+                  <select id="po-dest">
+                    <option>Correo personal externo</option><option>USB no autorizada</option><option>Nube personal</option><option>WhatsApp externo</option><option>Respaldo autorizado del sistema</option><option>Servidor interno de La Central</option>
+                  </select>
+                </label>
+                <label class="field"><span>Cantidad de registros</span><input type="number" id="po-records" min="1" step="1" value="320" /></label>
+                <label class="field"><span>Usuario que lo intenta</span>
+                  <select id="po-user"><option>juan.ventas</option><option>dono</option><option>maria.almacen</option><option>admin</option><option>soporte</option></select>
+                </label>
+              </div>
+              <div class="form-actions"><button class="btn btn-brand" type="submit">Verificar salida antes de permitirla</button></div>
+              <div class="msg" id="msg-outbound"></div>
+            </form>
+            <div class="panel" style="box-shadow:none;margin:16px 0 0;background:var(--surface-2);">
+              <h3 style="font-size:.95rem;">Regla DLP del programa</h3>
+              <p style="margin:0;font-size:.9rem;color:var(--muted);">Datos sensibles + destino externo = <strong style="color:var(--ink);">salida detenida y alerta crítica</strong>. Más de 50 registros hacia fuera = revisión obligatoria. Respaldo autorizado o servidor interno, sin datos personales = salida permitida y registrada.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Historial de alertas de prevención</h3>
+          <p style="color:var(--muted);font-size:.9rem;margin:0 0 12px;">Entradas bloqueadas y salidas detenidas quedan aquí y también salen en el reporte .txt de la sección Respaldo.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Fecha y hora</th><th>Dirección</th><th>Tipo</th><th>Severidad</th><th>Detalle</th><th>Acción</th></tr></thead>
+            <tbody id="prevention-body"></tbody>
+          </table></div>
+        </div>
+
+        <h3 style="font-size:1.1rem;margin:22px 0 12px;">Las 7 amenazas que previene este módulo</h3>
+        <div class="threat-grid">
+          <article class="threat-card"><h3>1 · Ingeniería social</h3><p>Manipula a la persona —<strong>urgencia, miedo, confianza</strong>— para que entregue datos o acceso.</p><p><strong>Señales que vigila:</strong></p><ul><li>“Urgente”, “inmediatamente”, “tu cuenta será bloqueada”</li><li>Pide contraseña, código o que no avises a nadie</li><li>Se hace pasar por gerente, banco o soporte</li></ul><p style="margin-top:8px;"><strong>Qué hace el programa:</strong> alerta Alta, pide verificar por otro canal y no entregar nada.</p></article>
+          <article class="threat-card"><h3>2 · Phishing</h3><p>Correos o páginas falsas que imitan a bancos o servicios para robar credenciales.</p><p><strong>Señales que vigila:</strong></p><ul><li>Remitente o dominio que no es el oficial</li><li>Enlace que pide iniciar sesión o verificar contraseña</li><li>Errores, urgencia y premios inesperados</li></ul><p style="margin-top:8px;"><strong>Qué hace el programa:</strong> bloquea la entrada, marca el enlace y avisa al personal.</p></article>
+          <article class="threat-card"><h3>3 · Pop-ups y publicidad engañosa</h3><p>Ventanas que inducen a descargar programas maliciosos o a dar clic en enlaces dañinos.</p><p><strong>Señales que vigila:</strong></p><ul><li>“Ganaste”, “tu equipo está infectado”, “descarga gratis”</li><li>Botones falsos de cerrar o de actualizar</li><li>Descarga de .exe, .scr o instaladores desconocidos</li></ul><p style="margin-top:8px;"><strong>Qué hace el programa:</strong> bloquea la descarga y alerta antes del clic.</p></article>
+          <article class="threat-card"><h3>4 · Email bombing y spam</h3><p>Envío masivo que satura el correo, oculta mensajes importantes o distribuye malware.</p><p><strong>Señales que vigila:</strong></p><ul><li>Ráfaga de correos del mismo remitente o asunto</li><li>Buzón que se llena en minutos</li><li>Adjuntos repetidos o enlaces en cadena</li></ul><p style="margin-top:8px;"><strong>Qué hace el programa:</strong> alerta por volumen, separa el spam y protege los correos reales de cobranza y proveedores.</p></article>
+          <article class="threat-card"><h3>5 · Keyloggers</h3><p>Programas que registran las teclas pulsadas y roban contraseñas sin que la víctima lo note.</p><p><strong>Señales que vigila:</strong></p><ul><li>Proceso desconocido que lee el teclado</li><li>Programa recién instalado en caja o almacén</li><li>Consumo o archivos ocultos sin explicación</li></ul><p style="margin-top:8px;"><strong>Qué hace el programa:</strong> alerta Crítica, aísla el equipo y pide cambiar contraseñas desde otro equipo limpio.</p></article>
+          <article class="threat-card"><h3>6 · Man in the middle</h3><p>El atacante se interpone entre dos partes y espía o altera la comunicación.</p><p><strong>Señales que vigila:</strong></p><ul><li>Wi-Fi pública o red abierta para operar el POS</li><li>Certificado inválido o página sin HTTPS</li><li>Cambios raros en montos o cuentas durante la conexión</li></ul><p style="margin-top:8px;"><strong>Qué hace el programa:</strong> avisa de la conexión insegura y detiene la operación hasta usar la red de La Central.</p></article>
+          <article class="threat-card"><h3>7 · Malware</h3><p>Software malicioso en sus variantes: virus, troyanos, gusanos, spyware y ransomware.</p><p><strong>Señales que vigila:</strong></p><ul><li>Adjuntos .exe, .zip o factura falsa</li><li>Archivos que se cifran o cambian de extensión</li><li>Equipo lento, ventanas o programas que se abren solos</li></ul><p style="margin-top:8px;"><strong>Qué hace el programa:</strong> bloquea el archivo, alerta Crítica si parece ransomware y recuerda el respaldo 3-2-1 (RTO 4 h · RPO 1 h).</p></article>
+          <article class="threat-card"><h3>Salida de información · DLP</h3><p>La información también se pierde hacia afuera: copiar, enviar o subir datos sin autorización.</p><p><strong>Señales que vigila:</strong></p><ul><li>Base de clientes o contraseñas hacia correo/USB personal</li><li>Muchos registros de golpe hacia fuera</li><li>Salidas fuera de horario o de usuarios operativos</li></ul><p style="margin-top:8px;"><strong>Qué hace el programa:</strong> avisa cuando la información intenta salir, la detiene si es sensible y deja el intento en el historial.</p></article>
+        </div>
+      </section>
+
+      <!-- ================= IA 1 ================= -->
+      <section id="ia1">
+        <div class="sec-head"><span class="tag">IA 1</span><h2>Escáner de vulnerabilidades</h2></div>
+        <p class="sec-sub">Revisa contraseñas débiles, exceso de administradores, intentos de inyección, fuerza bruta, cambios de precio sin autorización e integridad de stock. Cada hallazgo se mapea al OWASP Top 10 y el riesgo se califica de 0 a 100: entre más alto, más seguro está el sistema.</p>
+        <button class="btn btn-accent" id="btn-scan" type="button">▶ Ejecutar escaneo ahora</button>
+        <div id="ia1-results"></div>
+        <div class="panel" style="margin-top:16px;">
+          <h3>Historial de escaneos</h3>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Fecha y hora</th><th>Puntaje de seguridad</th><th>Hallazgos</th><th>Nivel de riesgo</th></tr></thead>
+              <tbody id="scans-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= IA 2 ================= -->
+      <section id="ia2">
+        <div class="sec-head"><span class="tag">IA 2</span><h2>Detector de anomalías de acceso</h2></div>
+        <p class="sec-sub">Analiza el registro de accesos buscando patrones anormales: ráfagas de fallos por usuario (posible fuerza bruta), IPs que no son de la tienda, horarios fuera de operación e intentos de inyección.</p>
+        <button class="btn btn-accent" id="btn-anomalies" type="button">▶ Analizar accesos ahora</button>
+        <div id="ia2-results"></div>
+      </section>
+
+      <!-- ================= MÉTRICAS IA ================= -->
+      <section id="metricas-ia">
+        <div class="sec-head"><span class="tag">Punto 5</span><h2>Métricas de las dos IAs</h2></div>
+        <p class="sec-sub">Dataset, métricas de validación, sesgos y limitaciones, con los mismos valores de la documentación. Son métricas de validación académica, no una garantía en producción.</p>
+
+        <div class="panel">
+          <h3>Dataset y técnica</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Aspecto</th><th>IA 1 · Escáner OWASP</th><th>IA 2 · Anomalías de acceso</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Aspecto"><strong>Dataset</strong></td><td data-label="IA 1">Estado completo del sistema: usuarios, contraseñas, eventos de integridad, ventas e intentos registrados; validación académica con las 8 pruebas guiadas.</td><td data-label="IA 2">Registro de accesos (usuario, IP, resultado, motivo y hora); dataset del Prototipo 1: 48,200 eventos, 4.0% anómalos.</td></tr>
+              <tr><td data-label="Aspecto"><strong>Modelo / técnica</strong></td><td data-label="IA 1">Motor de reglas mapeadas a OWASP Top 10 2021 (A01, A03, A07, A08) con puntaje de seguridad 0–100, más resumen que prioriza severidad.</td><td data-label="IA 2">Reglas de umbral sobre el puntaje de anomalía: ≥ 4 fallos por usuario, IP nueva/no habitual, hora &lt; 7 o ≥ 22 y patrón de inyección.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div class="panel">
+          <h3>Evaluación · Validación académica</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>IA</th><th>Precisión</th><th>Recall</th><th>F1</th><th>AUC-ROC</th><th>Base de validación</th></tr></thead>
+            <tbody>
+              <tr><td class="cell-main" data-label="">IA 1 · Escáner OWASP</td><td data-label="Precisión"><span class="num">0.92</span></td><td data-label="Recall"><span class="num">0.90</span></td><td data-label="F1"><span class="num"><strong>0.91</strong></span></td><td data-label="AUC-ROC"><span class="num">0.95</span></td><td data-label="Base">Eventos etiquetados del sistema y las 8 pruebas guiadas</td></tr>
+              <tr><td class="cell-main" data-label="">IA 2 · Anomalías</td><td data-label="Precisión"><span class="num">0.91</span></td><td data-label="Recall"><span class="num">0.88</span></td><td data-label="F1"><span class="num"><strong>0.89</strong></span></td><td data-label="AUC-ROC"><span class="num">0.94</span></td><td data-label="Base">Prototipo 1: dataset de 48,200 eventos (4.0% anómalos)</td></tr>
+            </tbody>
+          </table></div>
+          <p style="color:var(--muted);font-size:.92rem;margin:12px 0 0;">Matriz de confusión de la IA 2 en prueba (9,640 eventos): verdaderos positivos <strong style="color:var(--ink);">339</strong>, falsos positivos <strong style="color:var(--ink);">34</strong>, falsos negativos <strong style="color:var(--ink);">47</strong>, verdaderos negativos <strong style="color:var(--ink);">9,220</strong>. Lectura: de cada 100 alertas, 91 son anomalías reales (precisión) y el modelo encuentra 88 de cada 100 anomalías (recall). Fórmulas: Precisión = TP/(TP+FP) · Recall = TP/(TP+FN) · F1 = 2·P·R/(P+R).</p>
+        </div>
+
+        <div class="panel">
+          <h3>Sesgos, limitaciones y ética</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Tema</th><th>Análisis</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Tema"><strong>Sesgos</strong></td><td data-label="Análisis">IA 2: riesgo de sesgo contra turnos nocturnos y rutas nuevas, atípicos por operación y no por mala conducta; se mitiga con variables de contexto (turno programado, ruta asignada) y revisión mensual de falsos positivos por turno. IA 1: solo detecta las clases de falla que sus reglas conocen.</td></tr>
+              <tr><td data-label="Tema"><strong>Limitaciones</strong></td><td data-label="Análisis">IA 2: un atacante que imite el comportamiento habitual puede no ser detectado. Las IAs analizan solo los datos de este sistema: no ven el tráfico de red ni el equipo físico. Sus métricas (IA 1: F1 0.91 · IA 2: F1 0.89) valen para la validación académica documentada, no como garantía en producción.</td></tr>
+              <tr><td data-label="Tema"><strong>Ética</strong></td><td data-label="Análisis">Ninguna cuenta se bloquea ni se sanciona solo por una anomalía: la IA alerta y decide una persona. Los datos de acceso se usan solo para seguridad y se pseudonimizan en reportes (LFPDPPP). Las pruebas de ataque se hacen solo contra este sistema propio y con fines académicos.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div class="panel">
+          <h3>Trazabilidad · Punto 8</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Objetivo</th><th>Riesgo (ALE)</th><th>Control</th><th>IA que lo apoya</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Objetivo">100% MFA, 0 contraseñas compartidas</td><td data-label="Riesgo">Phishing $336,000</td><td data-label="Control">ISO 27001 A.8.2 / NIST PR — IAM y PAM</td><td data-label="IA">IA 2 · Anomalías</td></tr>
+              <tr><td data-label="Objetivo">Respaldos probados, RTO 4 h / RPO 1 h</td><td data-label="Riesgo">Ransomware $420,000</td><td data-label="Control">A.8.13 / RC — respaldos 3-2-1</td><td data-label="IA">— (control preventivo)</td></tr>
+              <tr><td data-label="Objetivo">ALE residual ≤ $400,000</td><td data-label="Riesgo">Total $1,431,000 → $385,000</td><td data-label="Control">SGSI completo / GV</td><td data-label="IA">Priorización de riesgos</td></tr>
+              <tr><td data-label="Objetivo">Datos maestros 98% sin duplicados</td><td data-label="Riesgo">Fuga de datos $195,000</td><td data-label="Control">A.8.10–A.8.12 / PR — datos</td><td data-label="IA">IA 1 · Escáner (integridad)</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ================= PRUEBAS ================= -->
+      <section id="pruebas">
+        <div class="sec-head"><span class="tag">Práctica</span><h2>Pruebas guiadas de vulnerabilidad</h2></div>
+        <p class="sec-sub">Cada botón ejecuta el ataque o la falla de forma controlada dentro del sistema. Después vuelve a correr la IA 1 y la IA 2 y anota en tu bitácora el hallazgo, la severidad y el puntaje antes y después de corregir.</p>
+        <div class="tests" id="tests"></div>
+
+        <div class="panel" style="margin-top:16px;">
+          <h3>Corregir las vulnerabilidades</h3>
+          <p style="margin:0 0 12px;color:var(--muted);">Aplica las correcciones: contraseñas fuertes para las cuentas débiles, se retira el administrador extra y se activa el bloqueo de cuenta tras 5 intentos fallidos. Luego ejecuta de nuevo la IA 1 para obtener tu puntaje final.</p>
+          <button class="btn btn-brand" id="btn-fix" type="button">Aplicar correcciones</button>
+          <div class="msg msg-ok" id="msg-fix"></div>
+        </div>
+      </section>
+
+      <!-- ================= RESPALDO ================= -->
+      <section id="respaldo">
+        <div class="sec-head"><span class="tag">Archivo</span><h2>Guardar y respaldar</h2></div>
+        <p class="sec-sub">Así te llevas el sistema a tu computadora y conservas tu trabajo entre sesiones.</p>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><p><strong>Descarga el archivo portable.</strong> Es un solo archivo <span class="mono">.html</span> con todo el sistema dentro.</p></div>
+          <div class="step"><div class="n">2</div><p><strong>Guárdalo donde quieras:</strong> Escritorio, Documentos o una USB.</p></div>
+          <div class="step"><div class="n">3</div><p><strong>Doble clic y se abre</strong> en tu navegador. Sin instalar nada y sin internet.</p></div>
+          <div class="step"><div class="n">4</div><p><strong>Para conservar tus cambios,</strong> vuelve a descargar el archivo portable: sale con tus datos ya incluidos, o exporta el respaldo JSON.</p></div>
+        </div>
+
+        <div class="panel" style="margin-top:16px;">
+          <h3>Acciones de archivo</h3>
+          <div class="form-actions" style="margin-top:0;">
+            <button class="btn btn-accent" id="btn-download-2" type="button">⬇ Descargar archivo portable (.html)</button>
+            <button class="btn btn-brand" id="btn-report" type="button">Descargar reporte de seguridad (.txt)</button>
+            <button class="btn btn-ghost" id="btn-export" type="button">Exportar respaldo (.json)</button>
+            <label class="btn btn-ghost" for="file-import" style="margin:0;">Importar respaldo (.json)</label>
+            <input type="file" id="file-import" accept=".json,application/json" class="hidden" />
+            <button class="btn btn-danger-ghost" id="btn-reset" type="button">Restablecer datos de práctica</button>
+          </div>
+          <div class="msg msg-ok" id="msg-file"></div>
+          <div class="msg msg-error" id="msg-file-error"></div>
+        </div>
+      </section>
+
+      <footer>
+        Sistema de Inventario y Ventas — Comercializadora La Central, Ixtapaluca. Proyecto de práctica de Ciberseguridad: pruebas de vulnerabilidades con apoyo del OWASP Top 10. Los datos de esta versión son de práctica y viven dentro del archivo.
+      </footer>
+    </div>
+
+    <script>
+      "use strict";
+      /* =============== Estado =============== */
+      function seedData() {
+        return {
+          lockoutEnabled: false,
+          nextSku: 13,
+          nextFolio: 105,
+          products: [
+            { id: 1,  name: "Arroz Morelos 1 kg",        sku: "ARR-001", cat: "Granos",     buy: 18, sell: 24, stock: 120, min: 20 },
+            { id: 2,  name: "Frijol negro 1 kg",         sku: "FRI-002", cat: "Granos",     buy: 22, sell: 29, stock: 85,  min: 20 },
+            { id: 3,  name: "Aceite vegetal 1 L",        sku: "ACE-003", cat: "Aceites",    buy: 32, sell: 42, stock: 60,  min: 15 },
+            { id: 4,  name: "Azúcar estándar 1 kg",      sku: "AZU-004", cat: "Endulzantes",buy: 20, sell: 26, stock: 140, min: 25 },
+            { id: 5,  name: "Leche entera 1 L",          sku: "LEC-005", cat: "Lácteos",    buy: 19, sell: 25, stock: 18,  min: 24 },
+            { id: 6,  name: "Huevo blanco 12 piezas",    sku: "HUE-006", cat: "Lácteos",    buy: 38, sell: 48, stock: 30,  min: 12 },
+            { id: 7,  name: "Pasta para sopa 200 g",     sku: "PAS-007", cat: "Pastas",     buy: 8,  sell: 12, stock: 200, min: 40 },
+            { id: 8,  name: "Atún en lata 140 g",        sku: "ATU-008", cat: "Enlatados",  buy: 14, sell: 19, stock: 75,  min: 20 },
+            { id: 9,  name: "Café soluble 95 g",         sku: "CAF-009", cat: "Bebidas",    buy: 45, sell: 58, stock: 25,  min: 10 },
+            { id: 10, name: "Jabón de lavandería 1 kg",  sku: "JAB-010", cat: "Limpieza",   buy: 28, sell: 36, stock: 40,  min: 15 },
+            { id: 11, name: "Papel higiénico 4 rollos",  sku: "PAP-011", cat: "Limpieza",   buy: 22, sell: 29, stock: 90,  min: 20 },
+            { id: 12, name: "Refresco de cola 600 ml",   sku: "REF-012", cat: "Bebidas",    buy: 13, sell: 18, stock: 110, min: 30 }
+          ],
+          users: [
+            { user: "admin",        role: "Administrador", pass: "admin123" },
+            { user: "soporte",      role: "Administrador", pass: "soporte" },
+            { user: "auxiliar",     role: "Administrador", pass: "aux2024" },
+            { user: "juan.ventas",  role: "Vendedor",      pass: "ventas2024" },
+            { user: "dono",         role: "Cajero",        pass: "1234" },
+            { user: "maria.almacen",role: "Almacén",       pass: "Almacen#2026" }
+          ],
+          sales: [
+            { folio: 101, productId: 1, qty: 5,  total: 120, seller: "juan.ventas", when: "2026-12-08 09:12" },
+            { folio: 102, productId: 3, qty: 2,  total: 84,  seller: "dono",        when: "2026-12-08 09:40" },
+            { folio: 103, productId: 12, qty: 12, total: 216, seller: "juan.ventas", when: "2026-12-08 10:05" },
+            { folio: 104, productId: 5, qty: 6,  total: 150, seller: "dono",        when: "2026-12-08 10:31" }
+          ],
+          accessLog: [
+            { when: "2026-12-08 08:02", hour: 8,  user: "admin",         ip: "192.168.1.10",  result: "Éxito",    detail: "Inicio de sesión normal" },
+            { when: "2026-12-08 08:15", hour: 8,  user: "juan.ventas",   ip: "192.168.1.11",  result: "Éxito",    detail: "Inicio de sesión normal" },
+            { when: "2026-12-08 09:03", hour: 9,  user: "dono",          ip: "192.168.1.101", result: "Fallo",    detail: "Contraseña incorrecta" },
+            { when: "2026-12-08 09:03", hour: 9,  user: "dono",          ip: "192.168.1.101", result: "Fallo",    detail: "Contraseña incorrecta" },
+            { when: "2026-12-08 09:04", hour: 9,  user: "dono",          ip: "192.168.1.101", result: "Fallo",    detail: "Contraseña incorrecta" },
+            { when: "2026-12-08 09:04", hour: 9,  user: "dono",          ip: "192.168.1.101", result: "Fallo",    detail: "Contraseña incorrecta" },
+            { when: "2026-12-08 09:05", hour: 9,  user: "dono",          ip: "192.168.1.101", result: "Fallo",    detail: "Contraseña incorrecta" },
+            { when: "2026-12-08 09:05", hour: 9,  user: "dono",          ip: "192.168.1.101", result: "Fallo",    detail: "Contraseña incorrecta" },
+            { when: "2026-12-08 11:20", hour: 11, user: "admin' OR '1'='1' --", ip: "45.148.10.87", result: "Bloqueado", detail: "Texto con patrón de inyección SQL" },
+            { when: "2026-12-08 12:44", hour: 12, user: "maria.almacen", ip: "192.168.1.12",  result: "Éxito",    detail: "Inicio de sesión normal" },
+            { when: "2026-12-08 02:47", hour: 2,  user: "soporte",       ip: "187.190.44.18", result: "Éxito",    detail: "Acceso fuera del horario de operación" },
+            { when: "2026-12-08 13:10", hour: 13, user: "juan.ventas",   ip: "192.168.1.11",  result: "Éxito",    detail: "Inicio de sesión normal" }
+          ],
+          preventionAlerts: [
+            { when: "2026-12-08 09:18", direction: "Entrada", type: "Phishing", severity: "Alta", detail: "Correo que imita al banco y pide verificar credenciales con enlace externo (banco-falso.example). Origen: aviso@banco-falso.example.", action: "Bloqueada" },
+            { when: "2026-12-08 10:02", direction: "Salida · DLP", type: "Fuga de datos", severity: "Crítica", detail: "dono intentó copiar Base de clientes y crédito (320 registros) a USB no autorizada.", action: "Detenida" },
+            { when: "2026-12-08 11:35", direction: "Entrada", type: "Pop-ups engañosos", severity: "Media", detail: "Ventana que ofrecía descargar un supuesto antivirus gratuito (.exe) desde un sitio de descargas.", action: "Bloqueada" }
+          ],
+          events: [],
+          scans: [],
+          lastScan: null,
+          lastAnomalies: null
+        };
+      }
+
+      var state = (window.__PORTABLE_DATA__ && typeof window.__PORTABLE_DATA__ === "object") ? window.__PORTABLE_DATA__ : seedData();
+      if (!Array.isArray(state.preventionAlerts)) state.preventionAlerts = [];
+      var KNOWN_IPS = ["192.168.1.10", "192.168.1.11", "192.168.1.12"];
+      var WEAK_PASSWORDS = ["1234", "123456", "admin", "admin123", "soporte", "password", "contraseña", "qwerty", "1111"];
+
+      /* =============== Utilidades =============== */
+      function $(id) { return document.getElementById(id); }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+      function money(n) { return "$" + Number(n).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function nowStamp() {
+        var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+        return { text: d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()), hour: d.getHours() };
+      }
+      function showMsg(el, text) { el.textContent = text; el.classList.add("show"); }
+      function hideMsg(el) { el.textContent = ""; el.classList.remove("show"); }
+      function productById(id) { return state.products.find(function (p) { return p.id === id; }); }
+      function passwordStrength(pass) {
+        if (WEAK_PASSWORDS.indexOf(String(pass).toLowerCase()) >= 0 || pass.length < 6) return "Débil";
+        if (pass.length >= 10 && /[^A-Za-z0-9]/.test(pass) && /[0-9]/.test(pass) && /[A-Z]/.test(pass)) return "Fuerte";
+        return "Media";
+      }
+      function injectionPattern(text) { return /('|--|;|\bOR\b|\bAND\b|\bUNION\b|\bSELECT\b)/i.test(String(text)); }
+      function downloadBlob(content, filename, type) {
+        var blob = new Blob([content], { type: type || "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      }
+    </script>
+    <script>
+      "use strict";
+      /* =============== Render general =============== */
+      function renderAll() { renderKpis(); renderProducts(); renderProductSelects(); renderSales(); renderUsers(); renderAccess(); renderScans(); if (typeof renderPrevention === "function") renderPrevention(); }
+
+      function renderKpis() {
+        var totalProducts = state.products.length;
+        var totalUnits = state.products.reduce(function (s, p) { return s + p.stock; }, 0);
+        var inventoryValue = state.products.reduce(function (s, p) { return s + p.stock * p.sell; }, 0);
+        var salesTotal = state.sales.reduce(function (s, v) { return s + v.total; }, 0);
+        var lowStock = state.products.filter(function (p) { return p.stock < p.min; }).length;
+        var kpis = [
+          { label: "Productos registrados", value: totalProducts, hint: "en el catálogo" },
+          { label: "Unidades en existencia", value: totalUnits.toLocaleString("es-MX"), hint: "suma de stock" },
+          { label: "Valor del inventario", value: money(inventoryValue), hint: "a precio de venta" },
+          { label: "Ventas registradas", value: money(salesTotal), hint: state.sales.length + " operaciones" },
+          { label: "Productos bajo mínimo", value: lowStock, hint: lowStock ? "revisar resurtido" : "sin alertas", alert: lowStock > 0 }
+        ];
+        $("kpis").innerHTML = kpis.map(function (k) {
+          return '<div class="kpi' + (k.alert ? " alert" : "") + '"><div class="label">' + esc(k.label) + '</div><div class="value">' + esc(k.value) + '</div><div class="hint">' + esc(k.hint) + "</div></div>";
+        }).join("");
+      }
+
+      function stockBadge(p) {
+        if (p.stock <= 0) return '<span class="badge badge-danger">Agotado</span>';
+        if (p.stock < p.min) return '<span class="badge badge-warn">Stock bajo</span>';
+        return '<span class="badge badge-ok">En existencia</span>';
+      }
+
+      function renderProducts() {
+        var q = ($("search-product").value || "").toLowerCase();
+        var cat = $("filter-category").value;
+        var cats = [];
+        state.products.forEach(function (p) { if (cats.indexOf(p.cat) < 0) cats.push(p.cat); });
+        var sel = $("filter-category");
+        var current = sel.value;
+        sel.innerHTML = '<option value="">Todas las categorías</option>' + cats.map(function (c) { return '<option' + (c === current ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("");
+        var rows = state.products.filter(function (p) {
+          return (!q || p.name.toLowerCase().indexOf(q) >= 0 || p.sku.toLowerCase().indexOf(q) >= 0) && (!cat || p.cat === cat);
+        });
+        $("products-body").innerHTML = rows.length ? rows.map(function (p) {
+          return "<tr>" +
+            '<td class="cell-main" data-label="">' + esc(p.name) + "</td>" +
+            '<td data-label="SKU"><span class="mono">' + esc(p.sku) + "</span></td>" +
+            '<td data-label="Categoría">' + esc(p.cat) + "</td>" +
+            '<td data-label="Compra"><span class="num">' + money(p.buy) + "</span></td>" +
+            '<td data-label="Venta"><span class="num">' + money(p.sell) + "</span></td>" +
+            '<td data-label="Stock"><span class="num">' + p.stock + "</span></td>" +
+            '<td data-label="Mínimo"><span class="num">' + p.min + "</span></td>" +
+            '<td data-label="Estado">' + stockBadge(p) + "</td>" +
+            '<td data-label="Ajuste"><button class="btn btn-ghost btn-small" data-dec="' + p.id + '" type="button">−1</button> <button class="btn btn-ghost btn-small" data-inc="' + p.id + '" type="button">+1</button></td>' +
+            "</tr>";
+        }).join("") : '<tr><td colspan="9">Ningún producto coincide con la búsqueda.</td></tr>';
+      }
+
+      function renderProductSelects() {
+        var options = state.products.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + " (stock: " + p.stock + ")</option>"; }).join("");
+        $("sale-product").innerHTML = options;
+        $("ep-select").innerHTML = options;
+        syncEditForm();
+      }
+      function syncEditForm() {
+        var p = productById(Number($("ep-select").value));
+        if (!p) return;
+        $("ep-sell").value = p.sell;
+        $("ep-stock").value = p.stock;
+      }
+
+      function renderSales() {
+        var rows = state.sales.slice().reverse();
+        $("sales-body").innerHTML = rows.length ? rows.map(function (v) {
+          var p = productById(v.productId);
+          return "<tr>" +
+            '<td class="cell-main" data-label=""><span class="mono">#' + v.folio + "</span></td>" +
+            '<td data-label="Producto">' + esc(p ? p.name : "Producto eliminado") + "</td>" +
+            '<td data-label="Cantidad"><span class="num">' + v.qty + "</span></td>" +
+            '<td data-label="Total"><span class="num">' + money(v.total) + "</span></td>" +
+            '<td data-label="Vendedor">' + esc(v.seller) + "</td>" +
+            '<td data-label="Hora"><span class="mono">' + esc(v.when) + "</span></td>" +
+            "</tr>";
+        }).join("") : '<tr><td colspan="6">Todavía no hay ventas registradas.</td></tr>';
+      }
+
+      function strengthBadge(s) {
+        if (s === "Fuerte") return '<span class="badge badge-ok">Fuerte</span>';
+        if (s === "Media") return '<span class="badge badge-warn">Media</span>';
+        return '<span class="badge badge-danger">Débil</span>';
+      }
+      function renderUsers() {
+        $("users-body").innerHTML = state.users.map(function (u) {
+          return "<tr>" +
+            '<td class="cell-main" data-label="">' + esc(u.user) + "</td>" +
+            '<td data-label="Rol">' + esc(u.role) + "</td>" +
+            '<td data-label="Contraseña"><span class="mono">' + esc(u.pass) + "</span></td>" +
+            '<td data-label="Fortaleza">' + strengthBadge(passwordStrength(u.pass)) + "</td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      function resultBadge(r) {
+        if (r === "Éxito") return '<span class="badge badge-ok">Éxito</span>';
+        if (r === "Bloqueado") return '<span class="badge badge-danger">Bloqueado</span>';
+        return '<span class="badge badge-warn">Fallo</span>';
+      }
+      function renderAccess() {
+        var rows = state.accessLog.slice().reverse();
+        $("access-body").innerHTML = rows.map(function (e) {
+          return "<tr>" +
+            '<td class="cell-main" data-label=""><span class="mono">' + esc(e.when) + "</span></td>" +
+            '<td data-label="Usuario">' + esc(e.user) + "</td>" +
+            '<td data-label="IP"><span class="mono">' + esc(e.ip) + "</span></td>" +
+            '<td data-label="Resultado">' + resultBadge(e.result) + "</td>" +
+            '<td data-label="Detalle">' + esc(e.detail) + "</td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      function riskLevel(score) { return score >= 80 ? "Bajo" : score >= 60 ? "Moderado" : score >= 40 ? "Alto" : "Crítico"; }
+      function renderScans() {
+        var rows = state.scans.slice().reverse();
+        $("scans-body").innerHTML = rows.length ? rows.map(function (s) {
+          return "<tr>" +
+            '<td class="cell-main" data-label=""><span class="mono">' + esc(s.when) + "</span></td>" +
+            '<td data-label="Puntaje"><span class="num">' + s.score + " / 100</span></td>" +
+            '<td data-label="Hallazgos"><span class="num">' + s.findings + "</span></td>" +
+            '<td data-label="Riesgo">' + esc(riskLevel(s.score)) + "</td>" +
+            "</tr>";
+        }).join("") : '<tr><td colspan="4">Todavía no ejecutas un escaneo. Pulsa «Ejecutar escaneo ahora».</td></tr>';
+      }
+
+      /* =============== Inventario: acciones =============== */
+      $("products-body").addEventListener("click", function (ev) {
+        var inc = ev.target.getAttribute("data-inc"), dec = ev.target.getAttribute("data-dec");
+        if (inc) { var p1 = productById(Number(inc)); if (p1) p1.stock += 1; }
+        if (dec) { var p2 = productById(Number(dec)); if (p2 && p2.stock > 0) p2.stock -= 1; }
+        if (inc || dec) { renderKpis(); renderProducts(); renderProductSelects(); }
+      });
+      $("search-product").addEventListener("input", renderProducts);
+      $("filter-category").addEventListener("change", renderProducts);
+      $("ep-select").addEventListener("change", syncEditForm);
+
+      $("form-add-product").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var sku = "PRO-" + String(state.nextSku).padStart(3, "0"); state.nextSku += 1;
+        state.products.push({
+          id: Date.now(), name: $("np-name").value.trim(), sku: sku, cat: $("np-category").value,
+          buy: Number($("np-buy").value), sell: Number($("np-sell").value),
+          stock: Number($("np-stock").value), min: Number($("np-min").value)
+        });
+        ev.target.reset(); $("np-min").value = 10;
+        showMsg($("msg-add-product"), "Producto agregado al inventario con SKU " + sku + ".");
+        renderAll();
+      });
+
+      $("form-edit-product").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var p = productById(Number($("ep-select").value));
+        if (!p) return;
+        var oldSell = p.sell;
+        p.sell = Number($("ep-sell").value); p.stock = Number($("ep-stock").value);
+        state.events.push({ type: "cambio_precio_autorizado", when: nowStamp().text, detail: "Precio de " + p.name + " actualizado de " + money(oldSell) + " a " + money(p.sell) + " desde el módulo de inventario." });
+        showMsg($("msg-edit-product"), "Cambios guardados en " + p.name + " (cambio autorizado, registrado en eventos).");
+        renderAll();
+      });
+
+      /* =============== Ventas =============== */
+      function attemptSale(productId, qty, seller, silent) {
+        var p = productById(productId);
+        var stamp = nowStamp();
+        if (!p) return false;
+        if (qty > p.stock) {
+          state.events.push({ type: "venta_mayor_stock", when: stamp.text, detail: "Intento de vender " + qty + " unidades de " + p.name + " con solo " + p.stock + " en existencia. Vendedor: " + seller + "." });
+          if (!silent) {
+            hideMsg($("msg-sale-ok"));
+            showMsg($("msg-sale-error"), "Venta bloqueada: pediste " + qty + " unidades de " + p.name + " y solo hay " + p.stock + " en existencia. El intento quedó registrado como evento de integridad para la IA 1.");
+          }
+          renderAll();
+          return false;
+        }
+        p.stock -= qty;
+        state.sales.push({ folio: state.nextFolio, productId: p.id, qty: qty, total: qty * p.sell, seller: seller, when: stamp.text });
+        state.nextFolio += 1;
+        if (!silent) {
+          hideMsg($("msg-sale-error"));
+          showMsg($("msg-sale-ok"), "Venta registrada: " + qty + " × " + p.name + " = " + money(qty * p.sell) + ". Stock restante: " + p.stock + ".");
+        }
+        renderAll();
+        return true;
+      }
+      $("form-sale").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        attemptSale(Number($("sale-product").value), Number($("sale-qty").value), $("sale-seller").value, false);
+      });
+
+      /* =============== Simulador de acceso =============== */
+      function logAccess(user, ip, result, detail, hourOverride) {
+        var stamp = nowStamp();
+        var when = stamp.text, hour = stamp.hour;
+        if (typeof hourOverride === "number") { hour = hourOverride; when = stamp.text.slice(0, 11) + String(hour).padStart(2, "0") + stamp.text.slice(13); }
+        state.accessLog.push({ when: when, hour: hour, user: user, ip: ip, result: result, detail: detail });
+      }
+      function attemptLogin(user, pass, ip) {
+        var msg = $("msg-login");
+        msg.className = "msg";
+        if (injectionPattern(user)) {
+          logAccess(user, ip, "Bloqueado", "Texto con patrón de inyección SQL");
+          state.events.push({ type: "inyeccion", when: nowStamp().text, detail: "Intento de inyección SQL en el campo usuario: " + user });
+          showMsg(msg, "Acceso bloqueado: el usuario contiene un patrón de inyección SQL. El intento quedó registrado para la IA 1 y la IA 2.");
+          msg.classList.add("msg-error"); renderAll(); return;
+        }
+        var fails = state.accessLog.filter(function (e) { return e.user === user && e.result === "Fallo"; }).length;
+        if (state.lockoutEnabled && fails >= 5) {
+          logAccess(user, ip, "Bloqueado", "Cuenta bloqueada por intentos fallidos");
+          showMsg(msg, "Cuenta bloqueada: «" + user + "» acumuló 5 o más intentos fallidos y el bloqueo automático está activo.");
+          msg.classList.add("msg-error"); renderAll(); return;
+        }
+        var account = state.users.find(function (u) { return u.user === user; });
+        if (account && account.pass === pass) {
+          logAccess(user, ip, "Éxito", "Inicio de sesión normal");
+          showMsg(msg, "Acceso correcto. Bienvenido, " + user + " (" + account.role + ").");
+          msg.classList.add("msg-ok");
+        } else {
+          logAccess(user, ip, "Fallo", "Contraseña incorrecta");
+          showMsg(msg, "Acceso denegado: usuario o contraseña incorrectos. El intento quedó en el registro de accesos.");
+          msg.classList.add("msg-error");
+        }
+        renderAll();
+      }
+      $("form-login").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        attemptLogin($("login-user").value.trim(), $("login-pass").value, $("login-ip").value.trim() || "192.168.1.10");
+      });
+
+      /* =============== IA 1: escáner OWASP =============== */
+      var SEV_COST = { "Crítica": 20, "Alta": 15, "Media": 8, "Baja": 4 };
+      function runScan() {
+        var findings = [];
+        var weak = state.users.filter(function (u) { return passwordStrength(u.pass) === "Débil"; });
+        if (weak.length) findings.push({
+          sev: "Alta", owasp: "A07:2021 · Fallas de identificación y autenticación",
+          title: "Contraseñas débiles en " + weak.length + " cuenta(s)",
+          detail: "Cuentas con contraseña débil o predecible: " + weak.map(function (u) { return u.user + " («" + u.pass + "»)"; }).join(", ") + ".",
+          rec: "Exige mínimo 10 caracteres con mayúsculas, números y un símbolo, y cambia hoy mismo estas contraseñas."
+        });
+        var admins = state.users.filter(function (u) { return u.role === "Administrador"; });
+        if (admins.length > 2) findings.push({
+          sev: "Media", owasp: "A01:2021 · Pérdida de control de acceso",
+          title: "Exceso de cuentas administradoras (" + admins.length + ")",
+          detail: "Tienen rol Administrador: " + admins.map(function (u) { return u.user; }).join(", ") + ". Cada cuenta extra con privilegios totales amplía la superficie de ataque.",
+          rec: "Deja máximo 2 administradores y baja al resto a roles operativos (Vendedor, Cajero, Almacén)."
+        });
+        var injections = state.accessLog.filter(function (e) { return injectionPattern(e.user); });
+        if (injections.length) findings.push({
+          sev: "Crítica", owasp: "A03:2021 · Inyección",
+          title: "Intentos de inyección SQL detectados (" + injections.length + ")",
+          detail: "Se registraron usuarios con patrones de inyección, por ejemplo «" + injections[0].user + "» desde la IP " + injections[0].ip + ".",
+          rec: "Valida y sanitiza todo texto de entrada, usa consultas parametrizadas y bloquea la IP de origen."
+        });
+        var failCount = {};
+        state.accessLog.forEach(function (e) { if (e.result === "Fallo") failCount[e.user] = (failCount[e.user] || 0) + 1; });
+        Object.keys(failCount).forEach(function (user) {
+          if (failCount[user] >= 4) findings.push({
+            sev: "Alta", owasp: "A07:2021 · Fallas de identificación y autenticación",
+            title: "Posible fuerza bruta contra «" + user + "»",
+            detail: user + " acumula " + failCount[user] + " accesos fallidos en el registro. Es el patrón típico de un ataque de fuerza bruta o de relleno de credenciales.",
+            rec: "Bloquea la cuenta tras 5 intentos fallidos y revisa si la contraseña ya fue comprometida."
+          });
+        });
+        if (!state.lockoutEnabled && findings.some(function (f) { return f.title.indexOf("fuerza bruta") >= 0; })) findings.push({
+          sev: "Media", owasp: "A07:2021 · Fallas de identificación y autenticación",
+          title: "Sin bloqueo automático tras intentos fallidos",
+          detail: "El sistema permite intentos de acceso ilimitados: nada detiene una ráfaga de contraseñas contra una cuenta.",
+          rec: "Activa el bloqueo temporal de la cuenta tras 5 intentos fallidos (botón «Aplicar correcciones»)."
+        });
+        var oversales = state.events.filter(function (e) { return e.type === "venta_mayor_stock"; });
+        if (oversales.length) findings.push({
+          sev: "Media", owasp: "A08:2021 · Fallas de integridad de datos",
+          title: "Intentos de venta por encima del stock (" + oversales.length + ")",
+          detail: oversales[oversales.length - 1].detail,
+          rec: "Mantén la validación de existencias antes de cerrar la venta y audita a los vendedores involucrados."
+        });
+        var priceChanges = state.events.filter(function (e) { return e.type === "cambio_precio_no_autorizado"; });
+        if (priceChanges.length) findings.push({
+          sev: "Alta", owasp: "A01:2021 · Pérdida de control de acceso",
+          title: "Cambio de precio sin autorización (" + priceChanges.length + ")",
+          detail: priceChanges[priceChanges.length - 1].detail,
+          rec: "Los cambios de precio deben requerir rol Administrador y quedar firmados en una bitácora."
+        });
+        var negative = state.products.filter(function (p) { return p.stock < 0; });
+        if (negative.length) findings.push({
+          sev: "Media", owasp: "A08:2021 · Fallas de integridad de datos",
+          title: "Stock negativo en " + negative.length + " producto(s)",
+          detail: "Existencias por debajo de cero en: " + negative.map(function (p) { return p.name; }).join(", ") + ".",
+          rec: "Corrige el inventario físico y revisa cómo se permitió vender sin existencias."
+        });
+        var score = 100 - findings.reduce(function (s, f) { return s + (SEV_COST[f.sev] || 5); }, 0);
+        if (score < 0) score = 0;
+        var stamp = nowStamp();
+        var scan = { when: stamp.text, score: score, findings: findings.length, items: findings };
+        state.scans.push(scan); state.lastScan = scan;
+        renderScans(); renderIa1Results(scan);
+        return scan;
+      }
+      function renderIa1Results(scan) {
+        var color = scan.score >= 80 ? "#157347" : scan.score >= 60 ? "#9a6206" : scan.score >= 40 ? "#b54708" : "#b42318";
+        var html = '<div class="result-box"><div class="score-row">' +
+          '<div><div class="muted" style="font-size:.85rem;font-weight:600;">PUNTAJE DE SEGURIDAD</div><div class="score-big">' + scan.score + '<span style="font-size:1.2rem;"> / 100</span></div></div>' +
+          '<div class="score-bar"><div style="width:' + scan.score + '%;background:' + color + ';"></div></div>' +
+          '<div><strong>Nivel de riesgo: ' + esc(riskLevel(scan.score)) + '</strong><br><span class="muted">Escaneo del ' + esc(scan.when) + " · " + scan.findings + " hallazgo(s)</span></div></div>";
+        if (!scan.items.length) html += "<p><strong>Sin hallazgos.</strong> El escáner no encontró contraseñas débiles, inyecciones, fuerza bruta ni problemas de integridad en los datos actuales.</p>";
+        html += scan.items.map(function (f) {
+          return '<div class="finding"><div class="f-head"><span class="sev sev-' + f.sev.toLowerCase() + '">' + f.sev + '</span><span class="owasp">' + esc(f.owasp) + '</span></div>' +
+            '<div class="f-title">' + esc(f.title) + "</div><p>" + esc(f.detail) + '</p><p class="rec"><strong>Corrección:</strong> ' + esc(f.rec) + "</p></div>";
+        }).join("") + "</div>";
+        $("ia1-results").innerHTML = html;
+      }
+      $("btn-scan").addEventListener("click", function () { runScan(); $("ia1-results").scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+
+      /* =============== IA 2: anomalías =============== */
+      function runAnomalies() {
+        var anomalies = [];
+        var failCount = {}, failIps = {};
+        state.accessLog.forEach(function (e) {
+          if (e.result === "Fallo") { failCount[e.user] = (failCount[e.user] || 0) + 1; failIps[e.user] = e.ip; }
+        });
+        Object.keys(failCount).forEach(function (user) {
+          if (failCount[user] >= 4) anomalies.push({
+            sev: "Alta", title: "Ráfaga de fallos: " + user + " — " + failCount[user] + " intentos fallidos",
+            detail: "El usuario «" + user + "» registró " + failCount[user] + " accesos fallidos desde la IP " + failIps[user] + ". Patrón típico de fuerza bruta o credential stuffing: alguien (o un programa) está probando contraseñas contra esa cuenta.",
+            rec: "Bloquea preventivamente la IP " + failIps[user] + ", cambia la contraseña de " + user + " y activa el bloqueo tras 5 fallos."
+          });
+        });
+        var seenIps = {};
+        state.accessLog.forEach(function (e) {
+          if (KNOWN_IPS.indexOf(e.ip) < 0 && !seenIps[e.ip]) {
+            seenIps[e.ip] = true;
+            var count = state.accessLog.filter(function (x) { return x.ip === e.ip; }).length;
+            anomalies.push({
+              sev: e.result === "Éxito" ? "Alta" : "Media", title: "IP poco habitual: " + e.ip + " — " + count + " acceso(s)",
+              detail: "La dirección " + e.ip + " no está entre las IPs habituales de la tienda/CEDIS (" + KNOWN_IPS.join(", ") + ") y aparece asociada al usuario «" + e.user + "» con resultado «" + e.result + "».",
+              rec: "Investiga si " + e.user + " trabajó desde fuera de la tienda; si no se reconoce, bloquea la IP y fuerza el cambio de contraseña."
+            });
+          }
+        });
+        state.accessLog.forEach(function (e) {
+          if (e.hour < 7 || e.hour >= 22) anomalies.push({
+            sev: "Media", title: "Horario fuera de operación: " + e.user + " a las " + String(e.hour).padStart(2, "0") + ":00",
+            detail: "El acceso de «" + e.user + "» del " + e.when + " ocurrió fuera del horario de operación (7:00 a 22:00), desde la IP " + e.ip + " con resultado «" + e.result + "».",
+            rec: "Confirma con el usuario si fue una actividad legítima; considera restringir accesos fuera de horario para roles operativos."
+          });
+        });
+        state.accessLog.forEach(function (e) {
+          if (injectionPattern(e.user)) anomalies.push({
+            sev: "Crítica", title: "Intento de inyección: «" + e.user + "»",
+            detail: "El campo usuario traía un patrón de inyección SQL («" + e.user + "») desde la IP " + e.ip + " el " + e.when + ". El acceso fue bloqueado, pero la IP debe investigarse.",
+            rec: "Bloquea la IP " + e.ip + " y verifica que ningún otro formulario del sistema acepte texto sin sanitizar."
+          });
+        });
+        var stamp = nowStamp();
+        var result = { when: stamp.text, items: anomalies };
+        state.lastAnomalies = result;
+        renderIa2Results(result);
+        return result;
+      }
+      function renderIa2Results(result) {
+        var html = '<div class="result-box"><h3 style="margin:0 0 6px;">' + result.items.length + " anomalía(s) encontrada(s)</h3>" +
+          '<p class="muted" style="margin:0;">Análisis del ' + esc(result.when) + " sobre " + state.accessLog.length + " registro(s) de acceso.</p>";
+        if (!result.items.length) html += "<p><strong>Sin anomalías.</strong> No se detectaron ráfagas de fallos, IPs desconocidas, horarios raros ni inyecciones en el registro actual.</p>";
+        html += result.items.map(function (a) {
+          return '<div class="finding"><div class="f-head"><span class="sev sev-' + a.sev.toLowerCase() + '">' + a.sev + '</span></div>' +
+            '<div class="f-title">' + esc(a.title) + "</div><p>" + esc(a.detail) + '</p><p class="rec"><strong>Acción sugerida:</strong> ' + esc(a.rec) + "</p></div>";
+        }).join("") + "</div>";
+        $("ia2-results").innerHTML = html;
+      }
+      $("btn-anomalies").addEventListener("click", function () { runAnomalies(); $("ia2-results").scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+
+      /* =============== Prevención: entradas y DLP =============== */
+      function sevBadge(sev) {
+        if (sev === "Crítica") return '<span class="badge badge-danger">Crítica</span>';
+        if (sev === "Alta") return '<span class="badge badge-danger">Alta</span>';
+        if (sev === "Media") return '<span class="badge badge-warn">Media</span>';
+        return '<span class="badge badge-ok">Baja</span>';
+      }
+      function showPreventionBanner(alertItem) {
+        var b = $("prevention-banner");
+        if (!b || !alertItem) return;
+        b.innerHTML = "<strong>🚨 Alerta de prevención · " + esc(alertItem.type) + " — " + esc(alertItem.action) + "</strong><p>" + esc(alertItem.detail) + " · " + esc(alertItem.when) + "</p>";
+        b.classList.add("show");
+      }
+      function addPreventionAlert(direction, type, severity, detail, action) {
+        if (!Array.isArray(state.preventionAlerts)) state.preventionAlerts = [];
+        var item = { when: nowStamp().text, direction: direction, type: type, severity: severity, detail: detail, action: action };
+        state.preventionAlerts.push(item);
+        showPreventionBanner(item);
+        renderPrevention();
+        return item;
+      }
+      function renderPrevention() {
+        var list = Array.isArray(state.preventionAlerts) ? state.preventionAlerts : [];
+        var entradas = list.filter(function(a){ return a.direction === "Entrada" && a.action === "Bloqueada"; }).length;
+        var salidas = list.filter(function(a){ return a.direction.indexOf("Salida") >= 0 && a.action === "Detenida"; }).length;
+        var criticas = list.filter(function(a){ return a.severity === "Crítica"; }).length;
+        var kpis = [
+          { label: "Alertas de prevención", value: list.length, hint: "entradas + salidas registradas" },
+          { label: "Entradas bloqueadas", value: entradas, hint: "phishing, malware, pop-ups y más" },
+          { label: "Salidas detenidas (DLP)", value: salidas, hint: "información que intentó salir" },
+          { label: "Alertas críticas", value: criticas, hint: criticas ? "atender de inmediato" : "sin críticas", alert: criticas > 0 }
+        ];
+        var kEl = $("prevention-kpis");
+        if (kEl) kEl.innerHTML = kpis.map(function(k){ return '<div class="kpi' + (k.alert ? " alert" : "") + '"><div class="label">' + esc(k.label) + '</div><div class="value">' + esc(k.value) + '</div><div class="hint">' + esc(k.hint) + "</div></div>"; }).join("");
+        var body = $("prevention-body");
+        if (!body) return;
+        var rows = list.slice().reverse();
+        body.innerHTML = rows.length ? rows.map(function(a){
+          return "<tr>" +
+            '<td class="cell-main" data-label=""><span class="mono">' + esc(a.when) + "</span></td>" +
+            '<td data-label="Dirección">' + esc(a.direction) + "</td>" +
+            '<td data-label="Tipo">' + esc(a.type) + "</td>" +
+            '<td data-label="Severidad">' + sevBadge(a.severity) + "</td>" +
+            '<td data-label="Detalle">' + esc(a.detail) + "</td>" +
+            '<td data-label="Acción"><strong>' + esc(a.action) + "</strong></td></tr>";
+        }).join("") : '<tr><td colspan="6">Todavía no hay alertas de prevención. Analiza una entrada o verifica una salida para generar la primera.</td></tr>';
+      }
+      function analyzeInboundText(type, origin, content) {
+        var text = (type + " " + origin + " " + content).toLowerCase();
+        var signals = [];
+        if (/urgente|inmediatamente|miedo|bloquead|no le digas|confidencial|emergencia|última oportunidad/.test(text)) signals.push("ingeniería social (urgencia/miedo/confianza)");
+        if (/banco|verifica tu|contraseña|credencial|inicia sesión|actualiza tus datos/.test(text) && /http|\.example|falso|extern/.test(text)) signals.push("phishing (imitación y robo de credenciales)");
+        if (/ganaste|premio|gratis|infectado|descarga gratis|pop-?up|publicidad/.test(text)) signals.push("pop-up / publicidad engañosa");
+        if (/\.exe|\.scr|\.zip|adjunto|factura.*\.(exe|zip)|descargar/.test(text)) signals.push("posible malware en archivo/descarga");
+        if (/keylogger|registra.*tecla|teclas pulsadas|programa.*teclado/.test(text)) signals.push("keylogger");
+        if (/wi-?fi pública|red abierta|sin https|certificado|man in the middle|intermediario/.test(text)) signals.push("man in the middle (conexión interceptada)");
+        if (/spam|masivo|satur|email bombing|cien correos|ráfaga de correos/.test(text)) signals.push("email bombing / spam");
+        return signals;
+      }
+      var formInbound = $("form-inbound");
+      if (formInbound) formInbound.addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var type = $("pi-type").value, origin = $("pi-origin").value.trim() || "origen no indicado", content = $("pi-content").value.trim();
+        var signals = analyzeInboundText(type, origin, content);
+        var msg = $("msg-inbound"); msg.className = "msg";
+        if (!signals.length && !/phishing|ingeniería|pop-up|malware|keylogger/i.test(type)) {
+          var okItem = addPreventionAlert("Entrada", "Entrada revisada", "Baja", "Entrada por " + type + " desde " + origin + ": sin señales de las 7 amenazas en el contenido revisado.", "Permitida");
+          showMsg(msg, "Sin señales de riesgo: la entrada se marcó como permitida y quedó registrada."); msg.classList.add("msg-ok");
+        } else {
+          var sev = /malware|keylogger|man in the middle/.test(signals.join(" ")) ? "Crítica" : "Alta";
+          var label = signals.length ? signals.join(", ") : type;
+          addPreventionAlert("Entrada", type === "Correo o mensaje" ? "Entrada sospechosa" : type, sev, "Señales detectadas: " + label + ". Origen: " + origin + ". Contenido: " + (content.slice(0,180) || "—"), "Bloqueada");
+          showMsg(msg, "🚨 ALERTA: entrada bloqueada. Se detectó: " + label + ". No des clic, no descargues y no entregues contraseñas. Verifica por otro canal."); msg.classList.add("msg-error");
+        }
+        renderAll();
+      });
+      var PREV_SIMS = {
+        social: { type: "Ingeniería social", severity: "Alta", detail: "WhatsApp de un supuesto gerente con urgencia y miedo: pide contraseña y código por una 'emergencia' y que no se avise a nadie. Manipula con urgencia, miedo y confianza para que entreguen datos o acceso." },
+        phishing: { type: "Phishing", severity: "Alta", detail: "Correo falso que imita al banco: 'Verifica tu contraseña aquí' con enlace a banco-falso.example para robar credenciales. Origen: aviso@banco-falso.example." },
+        popup: { type: "Pop-ups engañosos", severity: "Media", detail: "Pop-up: '¡Tu equipo está infectado! Descarga gratis este antivirus' (.exe). Ventana que induce a descargar malware o dar clic en un enlace dañino." },
+        bombing: { type: "Email bombing / spam", severity: "Media", detail: "Ráfaga de 240 correos en 10 minutos al buzón de cobranza: satura el correo, oculta mensajes importantes de clientes y trae adjuntos con malware." },
+        keylogger: { type: "Keylogger", severity: "Crítica", detail: "Proceso desconocido en la caja 1 que registra las teclas pulsadas: puede robar contraseñas sin que la víctima lo note. Equipo aislado para revisión." },
+        mitm: { type: "Man in the middle", severity: "Crítica", detail: "POS conectado por Wi-Fi pública sin HTTPS y con certificado inválido: un intermediario puede espiar o alterar la comunicación y los montos." },
+        malware: { type: "Malware", severity: "Crítica", detail: "Adjunto 'factura.pdf.exe' detectado: posible troyano/ransomware. Malware en sus variantes virus, troyano, gusano, spyware y ransomware. Archivo bloqueado antes de abrirse." }
+      };
+      var quickEl = $("prevention-quick");
+      if (quickEl) quickEl.addEventListener("click", function(ev){
+        var key = ev.target.getAttribute("data-prev-sim"); if (!key || !PREV_SIMS[key]) return;
+        var s = PREV_SIMS[key];
+        addPreventionAlert("Entrada", s.type, s.severity, s.detail, "Bloqueada");
+        var msg = $("msg-inbound"); if (msg) { msg.className = "msg msg-error show"; msg.textContent = "🚨 ALERTA simulada: " + s.type + " bloqueado. Revisa el historial de prevención."; }
+        var sec = $("prevencion"); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      var formOutbound = $("form-outbound");
+      if (formOutbound) formOutbound.addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var data = $("po-data").value, dest = $("po-dest").value, records = Number($("po-records").value) || 0, user = $("po-user").value;
+        var external = /personal|USB|Nube personal|WhatsApp externo/i.test(dest);
+        var authorized = /autorizado|Servidor interno/i.test(dest);
+        var sensitive = /clientes|Contraseñas|Respaldo completo|Ventas/i.test(data);
+        var msg = $("msg-outbound"); msg.className = "msg";
+        if (authorized && !sensitive) {
+          addPreventionAlert("Salida · DLP", "Salida autorizada", "Baja", user + " envió " + data + " (" + records + " registros) a " + dest + ". Sin datos sensibles: salida permitida y registrada.", "Permitida");
+          showMsg(msg, "Salida permitida y registrada: destino autorizado y sin datos personales sensibles."); msg.classList.add("msg-ok");
+        } else if (external && sensitive) {
+          addPreventionAlert("Salida · DLP", "Fuga de datos", "Crítica", user + " intentó sacar " + data + " (" + records + " registros) hacia " + dest + ". La información intentó salir a un destino externo no autorizado.", "Detenida");
+          showMsg(msg, "🚨 ALERTA DLP: salida DETENIDA. " + data + " no puede salir hacia " + dest + ". El intento quedó en el historial."); msg.classList.add("msg-error");
+        } else if (records > 50) {
+          addPreventionAlert("Salida · DLP", "Salida masiva", "Alta", user + " intentó mover " + data + " (" + records + " registros) hacia " + dest + ". Volumen alto: requiere autorización de un administrador.", "Detenida");
+          showMsg(msg, "🚨 ALERTA DLP: salida detenida por volumen (" + records + " registros). Pide autorización a un administrador."); msg.classList.add("msg-error");
+        } else {
+          addPreventionAlert("Salida · DLP", "Salida revisada", "Media", user + " movió " + data + " (" + records + " registros) hacia " + dest + ". Quedó registrada para auditoría.", "Permitida");
+          showMsg(msg, "Salida permitida con registro: quedó asentada en el historial de prevención para auditoría."); msg.classList.add("msg-ok");
+        }
+        renderAll();
+      });
+
+      /* =============== Pruebas guiadas =============== */
+      var TESTS = [
+        { n: 1, title: "Contraseña débil", does: "La cuenta «dono» usa la contraseña «1234» y «admin» usa «admin123».", expect: "La IA 1 lo marca como A07:2021 con severidad Alta.", btn: "Ir al simulador de acceso", action: function () { $("login-user").value = "dono"; $("login-pass").value = "12345"; $("accesos").scrollIntoView({ behavior: "smooth" }); } },
+        { n: 2, title: "Fuerza bruta", does: "Agrega 5 intentos fallidos seguidos contra la cuenta «dono» desde una misma IP.", expect: "La IA 2 reporta la ráfaga de fallos y la IA 1 la mapea a A07:2021.", btn: "Simular fuerza bruta", action: function () { for (var i = 0; i < 5; i++) logAccess("dono", "192.168.1.101", "Fallo", "Contraseña incorrecta"); renderAll(); } },
+        { n: 3, title: "Inyección SQL", does: "Intenta entrar con el usuario admin' OR '1'='1' -- en el campo de login.", expect: "El acceso se bloquea y ambas IAs lo registran como A03:2021, severidad Crítica.", btn: "Simular inyección SQL", action: function () { attemptLogin("admin' OR '1'='1' --", "lo que sea", "45.148.10.87"); $("accesos").scrollIntoView({ behavior: "smooth" }); } },
+        { n: 4, title: "IP nueva o desconocida", does: "Registra un acceso correcto de «juan.ventas» desde la IP 203.0.113.77, que no es de la tienda.", expect: "La IA 2 lo reporta como IP poco habitual.", btn: "Simular acceso desde IP nueva", action: function () { logAccess("juan.ventas", "203.0.113.77", "Éxito", "Inicio de sesión normal"); renderAll(); } },
+        { n: 5, title: "Horario fuera de operación", does: "Registra un acceso de «maria.almacen» a las 03:12, fuera del horario 7:00–22:00.", expect: "La IA 2 lo reporta como horario fuera de operación.", btn: "Simular acceso de madrugada", action: function () { logAccess("maria.almacen", "192.168.1.12", "Éxito", "Acceso fuera del horario de operación", 3); renderAll(); } },
+        { n: 6, title: "Venta mayor al stock", does: "Intenta vender 999 unidades de Arroz Morelos, cuando hay mucho menos en existencia.", expect: "La venta se bloquea y la IA 1 lo marca como A08:2021 (integridad de datos).", btn: "Simular venta sin stock", action: function () { attemptSale(1, 999, "juan.ventas", false); $("ventas").scrollIntoView({ behavior: "smooth" }); } },
+        { n: 7, title: "Cambio de precio sin autorización", does: "Baja el precio del Refresco de cola de $18.00 a $9.00 sin rol de administrador ni registro autorizado.", expect: "La IA 1 lo marca como A01:2021 con severidad Alta.", btn: "Simular cambio de precio", action: function () { var p = productById(12); var old = p.sell; p.sell = 9; state.events.push({ type: "cambio_precio_no_autorizado", when: nowStamp().text, detail: "El precio de " + p.name + " bajó de " + money(old) + " a " + money(9) + " sin autorización de un administrador." }); renderAll(); } },
+        { n: 8, title: "Exceso de administradores", does: "El sistema arranca con 3 cuentas administradoras («admin», «soporte» y «auxiliar»), más de las 2 recomendadas.", expect: "La IA 1 lo marca como A01:2021 con severidad Media. Se corrige con el botón de correcciones, que baja a «auxiliar» a Vendedor.", btn: "Ver usuarios del sistema", action: function () { $("accesos").scrollIntoView({ behavior: "smooth" }); } }
+      ];
+      $("tests").innerHTML = TESTS.map(function (t) {
+        return '<div class="test-card"><div class="t-head"><span class="test-num">' + t.n + "</span><h3>" + esc(t.title) + "</h3></div>" +
+          "<p><strong>En qué consiste:</strong> " + esc(t.does) + "</p><p><strong>Resultado esperado:</strong> " + esc(t.expect) + '</p>' +
+          '<button class="btn btn-ghost btn-small" type="button" data-test="' + t.n + '">' + esc(t.btn) + "</button></div>";
+      }).join("");
+      $("tests").addEventListener("click", function (ev) {
+        var n = ev.target.getAttribute("data-test");
+        if (!n) return;
+        var t = TESTS.find(function (x) { return x.n === Number(n); });
+        if (t) t.action();
+      });
+
+      $("btn-fix").addEventListener("click", function () {
+        state.users.forEach(function (u) { if (passwordStrength(u.pass) === "Débil") u.pass = "Segura#2026!"; });
+        var extra = state.users.filter(function (u) { return u.role === "Administrador"; }).slice(2);
+        extra.forEach(function (u) { u.role = "Vendedor"; });
+        state.lockoutEnabled = true;
+        state.events.push({ type: "correccion", when: nowStamp().text, detail: "Se aplicaron correcciones: contraseñas fuertes, administradores reducidos a 2 y bloqueo tras 5 intentos fallidos activado." });
+        showMsg($("msg-fix"), "Correcciones aplicadas: contraseñas débiles reemplazadas por «Segura#2026!», administradores reducidos a 2 y bloqueo automático activado. Ejecuta de nuevo la IA 1 para ver tu puntaje final.");
+        renderAll();
+      });
+
+      /* =============== Archivo portable, reporte y respaldo =============== */
+      function portableHtml() {
+        var clone = document.documentElement.cloneNode(true);
+        var old = clone.querySelector("#embedded-data"); if (old) old.remove();
+        var results1 = clone.querySelector("#ia1-results"); if (results1) results1.innerHTML = "";
+        var results2 = clone.querySelector("#ia2-results"); if (results2) results2.innerHTML = "";
+        var script = document.createElement("script");
+        script.id = "embedded-data";
+        script.textContent = "window.__PORTABLE_DATA__ = " + JSON.stringify(state) + ";";
+        clone.querySelector("head").appendChild(script);
+        return "<!doctype html>\n" + clone.outerHTML;
+      }
+      function downloadPortable() {
+        downloadBlob(portableHtml(), "Sistema-Inventario-Ventas-LaCentral.html", "text/html;charset=utf-8");
+        showMsg($("msg-file"), "Archivo portable descargado con tus datos actuales incluidos. Guárdalo y ábrelo con doble clic cuando lo necesites.");
+        hideMsg($("msg-file-error"));
+      }
+      $("btn-download-top").addEventListener("click", downloadPortable);
+      $("btn-download-2").addEventListener("click", downloadPortable);
+
+      $("btn-report").addEventListener("click", function () {
+        var scan = state.lastScan || runScan();
+        var anoms = state.lastAnomalies || runAnomalies();
+        var lines = [];
+        lines.push("REPORTE DE SEGURIDAD — SISTEMA DE INVENTARIO Y VENTAS");
+        lines.push("Comercializadora La Central · Ixtapaluca, Estado de México");
+        lines.push("Generado: " + nowStamp().text);
+        lines.push("");
+        lines.push("== IA 1 · ESCÁNER DE VULNERABILIDADES (OWASP TOP 10) ==");
+        lines.push("Puntaje de seguridad: " + scan.score + " / 100 · Nivel de riesgo: " + riskLevel(scan.score) + " · Hallazgos: " + scan.findings);
+        scan.items.forEach(function (f, i) {
+          lines.push("");
+          lines.push((i + 1) + ". [" + f.sev + "] " + f.title);
+          lines.push("   OWASP: " + f.owasp);
+          lines.push("   Detalle: " + f.detail);
+          lines.push("   Corrección: " + f.rec);
+        });
+        lines.push("");
+        lines.push("== IA 2 · ANOMALÍAS DE ACCESO ==");
+        lines.push("Anomalías encontradas: " + anoms.items.length + " sobre " + state.accessLog.length + " registros de acceso.");
+        anoms.items.forEach(function (a, i) {
+          lines.push("");
+          lines.push((i + 1) + ". [" + a.sev + "] " + a.title);
+          lines.push("   Detalle: " + a.detail);
+          lines.push("   Acción sugerida: " + a.rec);
+        });
+        lines.push("");
+        lines.push("== PREVENCIÓN · ENTRADAS Y SALIDA DE INFORMACIÓN (DLP) ==");
+        var prevList = Array.isArray(state.preventionAlerts) ? state.preventionAlerts : [];
+        lines.push("Alertas de prevención: " + prevList.length + " · Entradas bloqueadas: " + prevList.filter(function(a){return a.direction==="Entrada"&&a.action==="Bloqueada";}).length + " · Salidas detenidas: " + prevList.filter(function(a){return a.direction.indexOf("Salida")>=0&&a.action==="Detenida";}).length);
+        lines.push("Amenazas cubiertas: Ingeniería social · Phishing · Pop-ups y publicidad engañosa · Email bombing y spam · Keyloggers · Man in the middle · Malware (virus, troyanos, gusanos, spyware y ransomware)");
+        prevList.forEach(function(a, i){ lines.push((i+1) + ". [" + a.severity + "] " + a.direction + " · " + a.type + " — " + a.action + " · " + a.when); lines.push("   Detalle: " + a.detail); });
+        lines.push("");
+        lines.push("== CIFRAS DEL PROYECTO (ALINEADAS CON LA DOCUMENTACIÓN) ==");
+        lines.push("Inversión inicial (CAPEX): $1,150,000 MXN · OPEX anual: $420,000 MXN");
+        lines.push("Flujos netos: Año 1 $485,000 · Año 2 $562,000 · Año 3 $618,000");
+        lines.push("VPN (tasa 12%): $170,939 MXN · TIR: 20.11% · ROI a 3 años: 44.78% · Recuperación: 2.17 años");
+        lines.push("FODA de la comercializadora (negocio de abarrotes): EFI 2.69 · EFE 2.71");
+        lines.push("FODA · Fortalezas: cartera local fiel y rutas en 5 municipios · CEDIS propio de 2,500 m² y flota de 18 unidades · más de 3,800 SKU · crédito a 7 y 15 días");
+        lines.push("FODA · Debilidades: ventas concentradas en mostrador y teléfono · un solo CEDIS · inventario amplio con capital detenido y mermas");
+        lines.push("FODA · Oportunidades: crecimiento de tienditas en la zona oriente · clientes que piden ordenar y pagar en digital · mejores precios de proveedores · apoyos a la digitalización de pymes");
+        lines.push("FODA · Amenazas: cadenas y plataformas mayoristas en línea · aumento de precios · inseguridad en rutas de reparto · clientes que se atrasan en el crédito");
+        lines.push("ALE actual: $1,431,000 MXN/año · ALE residual: $385,000 MXN/año (reducción $1,046,000, −73.1%)");
+        lines.push("Continuidad: RTO 4 horas · RPO 1 hora para transacciones · Respaldos 3-2-1");
+        lines.push("IA 1 · Precisión 0.92 · Recall 0.90 · F1 0.91 · AUC-ROC 0.95");
+        lines.push("IA 2 · Precisión 0.91 · Recall 0.88 · F1 0.89 · AUC-ROC 0.94 · Dataset Prototipo 1: 48,200 eventos (4.0% anómalos)");
+        lines.push("IA 2 · Matriz de confusión (9,640 eventos): TP 339 · FP 34 · FN 47 · TN 9,220");
+        lines.push("");
+        lines.push("== RESUMEN DEL SISTEMA ==");
+        lines.push("Productos: " + state.products.length + " · Ventas registradas: " + state.sales.length + " · Usuarios: " + state.users.length + " · Bloqueo tras 5 fallos: " + (state.lockoutEnabled ? "ACTIVO" : "INACTIVO"));
+        downloadBlob(lines.join("\n"), "Reporte-Seguridad-LaCentral.txt");
+        showMsg($("msg-file"), "Reporte de seguridad descargado en formato .txt, listo para anexar a tu documentación.");
+      });
+
+      $("btn-export").addEventListener("click", function () {
+        downloadBlob(JSON.stringify(state, null, 2), "Respaldo-Inventario-Ventas.json", "application/json;charset=utf-8");
+        showMsg($("msg-file"), "Respaldo JSON exportado con productos, ventas, usuarios, accesos y escaneos.");
+      });
+      $("file-import").addEventListener("change", function (ev) {
+        var file = ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(reader.result);
+            if (!data || !Array.isArray(data.products) || !Array.isArray(data.users)) throw new Error("formato");
+            state = data;
+            showMsg($("msg-file"), "Respaldo importado correctamente. El sistema ya trabaja con esos datos.");
+            hideMsg($("msg-file-error"));
+            renderAll();
+          } catch (e) {
+            showMsg($("msg-file-error"), "Ese archivo no es un respaldo válido del sistema. Exporta primero un respaldo JSON y vuelve a intentarlo.");
+          }
+        };
+        reader.readAsText(file);
+        ev.target.value = "";
+      });
+      $("btn-reset").addEventListener("click", function () {
+        state = seedData();
+        $("ia1-results").innerHTML = ""; $("ia2-results").innerHTML = "";
+        showMsg($("msg-file"), "Datos de práctica restablecidos: inventario, ventas, usuarios y registro de accesos volvieron a su estado inicial.");
+        renderAll();
+      });
+
+      renderAll();
+    </script>
+  </body>
+</html>
