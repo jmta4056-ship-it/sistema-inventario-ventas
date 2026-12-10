@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 16px;
+  --text-sm: 14px; --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 28px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --font-display: "Montserrat", system-ui, sans-serif;
+}
+:root {
+  color-scheme: light dark;
+  --bg: #F2F3F0; --surface: #FFFFFF; --text: #1A2420; --dim: #5C6B64; --border: #DDE3DE;
+  --accent: #14342B; --on-accent: #FFFFFF; --radius: 14px;
+  --space-surface: var(--surface); --space-surface-alt: #EAF0EB; --space-muted: var(--dim); --space-border: var(--border); --space-accent: var(--accent);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0E1512; --surface: #18211D; --text: #EDF2EE; --dim: #9AA8A0; --border: #2A3830; --accent: #7ED3A8; --on-accent: #0E1512; --space-surface-alt: #1E2A24; }
+}
+@layer base { button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]) { min-height: 2.25rem; } }
+.font-display { font-family: var(--font-display); }
